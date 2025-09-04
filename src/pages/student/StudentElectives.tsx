@@ -1,35 +1,82 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useData } from '../../contexts/DataContext';
 import { useFeedback } from '../../contexts/FeedbackContext';
 import { useNotifications } from '../../contexts/NotificationContext';
-import { BookOpen, Check, Star, MessageSquare } from 'lucide-react';
+import { BookOpen, Check, Star, MessageSquare, Clock } from 'lucide-react';
 import ElectiveFeedback from '../../components/common/ElectiveFeedback';
 
 const StudentElectives: React.FC = () => {
   const { user, markUserAsExperienced } = useAuth();
-  const { electives, getStudentElectives, selectElective, getRecommendations, getDomainsByDepartment } = useData();
+  const { 
+    electives, 
+    getStudentElectives, 
+    selectElective, 
+    getDomainsByDepartment,
+    isElectiveSelectionOpen,
+    getFutureElectives
+  } = useData();
   const { getAverageRating, hasUserRated, addFeedback } = useFeedback();
   const { addNotification } = useNotifications();
+  
   const [selectedDomain, setSelectedDomain] = useState('');
-  const [selectedElective, setSelectedElective] = useState<string | null>(null);
   const [feedbackElective, setFeedbackElective] = useState<string | null>(null);
+
+  // Early return check - but after hooks
+  const currentSemester = user?.semester || 5;
+  const studentElectives = useMemo(() => user ? getStudentElectives(user.id) : [], [user, getStudentElectives]);
+  const completedElectiveIds = studentElectives.map(se => se.electiveId);
+  
+  // Filter electives for current semester and not already completed
+  const currentSemesterElectives = electives.filter(e => 
+    e.semester === currentSemester && 
+    !completedElectiveIds.includes(e.id)
+  );
+
+  // Show notification when new electives become available for updated semester
+  useEffect(() => {
+    if (!user || currentSemesterElectives.length === 0) return;
+    
+    // Check if this is a semester change (new electives available)
+    const lastNotificationSemester = localStorage.getItem(`lastNotificationSemester_${user.id}`);
+    if (lastNotificationSemester !== currentSemester.toString() && currentSemesterElectives.length > 0) {
+      // Only show notification if there are actually new electives for this semester
+      const hasNotSeenTheseBefore = !studentElectives.some(se => se.semester === currentSemester);
+      
+      if (hasNotSeenTheseBefore) {
+        addNotification({
+          type: 'info',
+          title: 'New Electives Available!',
+          message: `${currentSemesterElectives.length} electives are now available for Semester ${currentSemester}. Check them out below!`
+        });
+        localStorage.setItem(`lastNotificationSemester_${user.id}`, currentSemester.toString());
+      }
+    }
+  }, [user, currentSemester, currentSemesterElectives.length, studentElectives, addNotification]);
 
   if (!user || user.role !== 'student') return null;
 
-  const currentSemester = user.semester || 5;
-  const studentElectives = getStudentElectives(user.id);
-  const completedElectiveIds = studentElectives.map(se => se.electiveId);
+  // Check if student has already selected an elective for the current semester
   const hasSelectedThisSemester = studentElectives.some(se => se.semester === currentSemester);
   
   // Get domains and electives specific to user's department
   const departmentDomains = getDomainsByDepartment(user.department || '');
-  const recommendations = getRecommendations(user.id, currentSemester);
-  const departmentElectives = recommendations.filter(e => e.department === user.department);
+  
+  // Get current track for recommendations
+  const trackAnalysis = departmentDomains.map(domain => ({
+    domain: domain.name,
+    count: studentElectives.filter(se => se.domain === domain.name).length
+  })).sort((a, b) => b.count - a.count);
+  
+  const currentTrack = trackAnalysis[0]?.domain || '';
+  
+  // Categorize current semester electives
+  const recommendedElectives = currentSemesterElectives.filter(e => e.domain === currentTrack);
+  const otherElectives = currentSemesterElectives.filter(e => e.domain !== currentTrack);
   
   const availableElectives = selectedDomain 
-    ? departmentElectives.filter(e => e.domain === selectedDomain)
-    : departmentElectives;
+    ? currentSemesterElectives.filter(e => e.domain === selectedDomain)
+    : currentSemesterElectives;
 
   const handleElectiveSelect = (electiveId: string) => {
     if (hasSelectedThisSemester) {
@@ -37,6 +84,16 @@ const StudentElectives: React.FC = () => {
         type: 'warning',
         title: 'Already Selected',
         message: 'You have already selected an elective for this semester.'
+      });
+      return;
+    }
+
+    // Check if selection is still open
+    if (!isElectiveSelectionOpen(electiveId)) {
+      addNotification({
+        type: 'error',
+        title: 'Selection Closed',
+        message: 'The deadline for selecting this elective has passed.'
       });
       return;
     }
@@ -53,7 +110,6 @@ const StudentElectives: React.FC = () => {
       title: 'Elective Selected!',
       message: 'Your elective has been successfully registered for this semester.'
     });
-    setSelectedElective(electiveId);
   };
 
   const handleFeedbackSubmit = (feedback: { rating: number; comment: string }) => {
@@ -95,15 +151,15 @@ const StudentElectives: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Select Electives</h1>
-        <p className="text-gray-600 dark:text-gray-300 mt-2">
+        <h1 className="text-3xl font-bold text-gray-900">Select Electives</h1>
+        <p className="text-gray-600 mt-2">
           Choose your electives for Semester {currentSemester}
         </p>
         
         {user.isNewUser && (
-          <div className="mt-4 p-4 bg-blue-50 dark:bg-blue-900 border border-blue-200 dark:border-blue-700 rounded-md">
-            <h3 className="text-blue-800 dark:text-blue-200 font-semibold mb-2">Welcome to ElectivePro! 🎉</h3>
-            <p className="text-blue-700 dark:text-blue-300 text-sm">
+          <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-md">
+            <h3 className="text-blue-800 font-semibold mb-2">Welcome to ElectivePro! 🎉</h3>
+            <p className="text-blue-700 text-sm">
               This is your first time here. Browse through the available electives and select one that interests you. 
               After selecting an elective, you'll be able to track your progress and view your academic roadmap.
             </p>
@@ -111,8 +167,8 @@ const StudentElectives: React.FC = () => {
         )}
         
         {hasSelectedThisSemester && (
-          <div className="mt-4 p-3 bg-green-50 dark:bg-green-900 border border-green-200 dark:border-green-700 rounded-md">
-            <p className="text-green-800 dark:text-green-200 text-sm">
+          <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-md">
+            <p className="text-green-800 text-sm">
               ✓ You have already selected an elective for this semester.
             </p>
           </div>
@@ -120,14 +176,15 @@ const StudentElectives: React.FC = () => {
       </div>
 
       {/* Domain Filter */}
-      <div className="mb-6">
+      <div className="mb-8">
+        <h2 className="text-lg font-semibold text-gray-900 mb-4">Filter by Domain</h2>
         <div className="flex flex-wrap gap-2">
           <button
             onClick={() => setSelectedDomain('')}
-            className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
-              selectedDomain === ''
-                ? 'bg-blue-600 text-white'
-                : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+              selectedDomain === '' 
+                ? 'bg-blue-600 text-white' 
+                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
             }`}
           >
             All Domains
@@ -136,10 +193,10 @@ const StudentElectives: React.FC = () => {
             <button
               key={domain.id}
               onClick={() => setSelectedDomain(domain.name)}
-              className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
-                selectedDomain === domain.name
-                  ? `${domain.color} text-white`
-                  : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+              className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                selectedDomain === domain.name 
+                  ? 'bg-blue-600 text-white' 
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
               }`}
             >
               {domain.name}
@@ -161,13 +218,13 @@ const StudentElectives: React.FC = () => {
               if (!elective) return null;
               
               return (
-                <div key={se.electiveId} className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 p-4 rounded-lg">
+                <div key={se.electiveId} className="bg-green-50 border border-green-200 p-4 rounded-lg">
                   <div className="flex items-center justify-between mb-2">
-                    <h3 className="font-semibold text-gray-900 dark:text-white">{elective.name}</h3>
+                    <h3 className="font-semibold text-gray-900">{elective.name}</h3>
                     <Check className="w-5 h-5 text-green-600" />
                   </div>
                   <div className="flex items-center space-x-2 mb-2">
-                    <p className="text-sm text-gray-600 dark:text-gray-300">
+                    <p className="text-sm text-gray-600">
                       {elective.code} • Sem {se.semester} • {elective.domain}
                     </p>
                     <span className={`px-2 py-1 rounded-full text-xs font-medium text-white ${
@@ -203,109 +260,285 @@ const StudentElectives: React.FC = () => {
         </div>
       )}
 
-      {/* Available Electives Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {availableElectives.map(elective => {
-          const isCompleted = completedElectiveIds.includes(elective.id);
-          const isRecommended = recommendations.slice(0, 3).includes(elective);
-          const avgRating = getAverageRating(elective.id);
+      {/* Track-based Recommendations */}
+      {currentTrack && recommendedElectives.length > 0 && !hasSelectedThisSemester && (
+        <div className="mb-8">
+          <div className="bg-gradient-to-r from-blue-50 to-indigo-50 p-6 rounded-lg border border-blue-200 mb-6">
+            <h2 className="text-xl font-semibold text-gray-900 mb-2 flex items-center">
+              <Star className="w-5 h-5 text-yellow-500 mr-2" />
+              Recommended for Your Track: {currentTrack}
+            </h2>
+            <p className="text-gray-600 text-sm">
+              Based on your completed electives, these courses align with your learning path.
+            </p>
+          </div>
           
-          return (
-            <div
-              key={elective.id}
-              className={`bg-white p-6 rounded-lg shadow-sm border transition-all duration-200 ${
-                isCompleted
-                  ? 'border-green-300 bg-green-50'
-                  : selectedElective === elective.id
-                  ? 'border-blue-300 bg-blue-50'
-                  : 'hover:shadow-md hover:border-gray-300'
-              }`}
-            >
-              <div className="flex items-start justify-between mb-4">
-                <div className="flex-1">
-                  <div className="flex items-center space-x-2 mb-2">
-                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{elective.name}</h3>
-                    {isRecommended && (
-                      <Star className="w-4 h-4 text-yellow-500 fill-current" />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+            {recommendedElectives.map(elective => {
+              const avgRating = getAverageRating(elective.id);
+              const isSelectionOpen = isElectiveSelectionOpen(elective.id);
+              const futureOptions = getFutureElectives(elective.id);
+              
+              return (
+                <div
+                  key={elective.id}
+                  className="bg-gradient-to-br from-yellow-50 to-orange-50 p-6 rounded-lg shadow-sm border border-yellow-200 transition-all duration-200 hover:shadow-md"
+                >
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="flex-1">
+                      <div className="flex items-center space-x-2 mb-2">
+                        <h3 className="text-lg font-semibold text-gray-900">{elective.name}</h3>
+                        <span className="bg-yellow-500 text-white text-xs px-2 py-1 rounded-full font-medium">
+                          Recommended
+                        </span>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <p className="text-sm text-gray-600">{elective.code} • {elective.credits} Credits</p>
+                        <span className={`px-2 py-1 rounded-full text-xs font-medium text-white ${
+                          elective.category === 'Practical' ? 'bg-orange-500' : 'bg-blue-500'
+                        }`}>
+                          {elective.category}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <p className="text-gray-700 mb-4 text-sm">{elective.description}</p>
+
+                  {avgRating > 0 && (
+                    <div className="mb-4">
+                      {renderStars(avgRating)}
+                    </div>
+                  )}
+
+                  {futureOptions.length > 0 && (
+                    <div className="mb-4 p-3 bg-blue-50 rounded-md border border-blue-200">
+                      <h4 className="text-sm font-medium text-blue-900 mb-2">Future Opportunities:</h4>
+                      <div className="space-y-1">
+                        {futureOptions.slice(0, 2).map(future => (
+                          <p key={future.id} className="text-xs text-blue-700">
+                            → {future.name}
+                          </p>
+                        ))}
+                        {futureOptions.length > 2 && (
+                          <p className="text-xs text-blue-600">+{futureOptions.length - 2} more options</p>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between">
+                    <span className={`px-2 py-1 rounded-full text-xs font-medium text-white ${getDomainColor(elective.domain)}`}>
+                      {elective.domain}
+                    </span>
+                    
+                    {!isSelectionOpen ? (
+                      <div className="flex items-center text-red-600 text-sm">
+                        <Clock className="w-4 h-4 mr-1" />
+                        Deadline passed
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => handleElectiveSelect(elective.id)}
+                        disabled={hasSelectedThisSemester}
+                        className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                          hasSelectedThisSemester
+                            ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                            : 'bg-yellow-600 text-white hover:bg-yellow-700'
+                        }`}
+                      >
+                        {hasSelectedThisSemester ? 'Already Selected' : 'Select Elective'}
+                      </button>
                     )}
                   </div>
-                  <div className="flex items-center space-x-2">
-                    <p className="text-sm text-gray-600 dark:text-gray-300">{elective.code} • {elective.credits} Credits</p>
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium text-white ${
-                      elective.category === 'Practical' ? 'bg-orange-500' : 'bg-blue-500'
-                    }`}>
-                      {elective.category}
-                    </span>
-                  </div>
                 </div>
-                <span className={`px-2 py-1 rounded-full text-xs font-medium text-white ${getDomainColor(elective.domain)}`}>
-                  {elective.domain}
-                </span>
-              </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
-              <p className="text-gray-700 mb-4">{elective.description}</p>
-
-              {avgRating > 0 && (
-                <div className="mb-4">
-                  {renderStars(avgRating)}
-                </div>
-              )}
-
-              {elective.prerequisites && elective.prerequisites.length > 0 && (
-                <div className="mb-4">
-                  <p className="text-sm font-medium text-gray-700 mb-1">Prerequisites:</p>
-                  <div className="flex flex-wrap gap-1">
-                    {elective.prerequisites.map(prereqId => {
-                      const prereq = electives.find(e => e.id === prereqId);
-                      const isPrereqMet = completedElectiveIds.includes(prereqId);
-                      
-                      return (
-                        <span
-                          key={prereqId}
-                          className={`px-2 py-1 rounded text-xs ${
-                            isPrereqMet
-                              ? 'bg-green-100 text-green-800'
-                              : 'bg-red-100 text-red-800'
-                          }`}
-                        >
-                          {prereq?.code || prereqId}
+      {/* Other Available Electives */}
+      {otherElectives.length > 0 && !hasSelectedThisSemester && !selectedDomain && (
+        <div className="mb-8">
+          <h2 className="text-xl font-semibold text-gray-900 mb-6">Other Available Electives</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {otherElectives.map(elective => {
+              const avgRating = getAverageRating(elective.id);
+              const isSelectionOpen = isElectiveSelectionOpen(elective.id);
+              const futureOptions = getFutureElectives(elective.id);
+              
+              return (
+                <div
+                  key={elective.id}
+                  className="bg-white p-6 rounded-lg shadow-sm border transition-all duration-200 hover:shadow-md hover:border-gray-300"
+                >
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="flex-1">
+                      <h3 className="text-lg font-semibold text-gray-900 mb-2">{elective.name}</h3>
+                      <div className="flex items-center space-x-2">
+                        <p className="text-sm text-gray-600">{elective.code} • {elective.credits} Credits</p>
+                        <span className={`px-2 py-1 rounded-full text-xs font-medium text-white ${
+                          elective.category === 'Practical' ? 'bg-orange-500' : 'bg-blue-500'
+                        }`}>
+                          {elective.category}
                         </span>
-                      );
-                    })}
+                      </div>
+                    </div>
+                  </div>
+
+                  <p className="text-gray-700 mb-4 text-sm">{elective.description}</p>
+
+                  {avgRating > 0 && (
+                    <div className="mb-4">
+                      {renderStars(avgRating)}
+                    </div>
+                  )}
+
+                  {futureOptions.length > 0 && (
+                    <div className="mb-4 p-3 bg-blue-50 rounded-md border border-blue-200">
+                      <h4 className="text-sm font-medium text-blue-900 mb-2">Future Opportunities:</h4>
+                      <div className="space-y-1">
+                        {futureOptions.slice(0, 2).map(future => (
+                          <p key={future.id} className="text-xs text-blue-700">
+                            → {future.name}
+                          </p>
+                        ))}
+                        {futureOptions.length > 2 && (
+                          <p className="text-xs text-blue-600">+{futureOptions.length - 2} more options</p>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between">
+                    <span className={`px-2 py-1 rounded-full text-xs font-medium text-white ${getDomainColor(elective.domain)}`}>
+                      {elective.domain}
+                    </span>
+                    
+                    {!isSelectionOpen ? (
+                      <div className="flex items-center text-red-600 text-sm">
+                        <Clock className="w-4 h-4 mr-1" />
+                        Deadline passed
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => handleElectiveSelect(elective.id)}
+                        disabled={hasSelectedThisSemester}
+                        className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                          hasSelectedThisSemester
+                            ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                            : 'bg-blue-600 text-white hover:bg-blue-700'
+                        }`}
+                      >
+                        {hasSelectedThisSemester ? 'Already Selected' : 'Select Elective'}
+                      </button>
+                    )}
                   </div>
                 </div>
-              )}
+              );
+            })}
+          </div>
+        </div>
+      )}
 
-              <div className="flex items-center justify-between">
-                {isCompleted ? (
-                  <span className="flex items-center text-green-600 font-medium">
-                    <Check className="w-4 h-4 mr-1" />
-                    Completed
-                  </span>
-                ) : selectedElective === elective.id ? (
-                  <span className="flex items-center text-blue-600 font-medium">
-                    <Check className="w-4 h-4 mr-1" />
-                    Selected
-                  </span>
-                ) : (
-                  <button
-                    onClick={() => handleElectiveSelect(elective.id)}
-                    disabled={hasSelectedThisSemester || 
-                      (elective.prerequisites && !elective.prerequisites.every(prereq => completedElectiveIds.includes(prereq)))}
-                    className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                  >
-                    Select Elective
-                  </button>
-                )}
-                
-                {isRecommended && (
-                  <span className="text-yellow-600 text-sm font-medium">Recommended</span>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      {/* All Electives (Filtered) - Show when domain filter is active */}
+      {selectedDomain && (
+        <div className="mb-8">
+          <h2 className="text-xl font-semibold text-gray-900 mb-6">
+            {selectedDomain} Electives
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {availableElectives.map(elective => {
+              const avgRating = getAverageRating(elective.id);
+              const isSelectionOpen = isElectiveSelectionOpen(elective.id);
+              const futureOptions = getFutureElectives(elective.id);
+              const isRecommended = recommendedElectives.some(rec => rec.id === elective.id);
+              
+              return (
+                <div
+                  key={elective.id}
+                  className={`p-6 rounded-lg shadow-sm border transition-all duration-200 hover:shadow-md hover:border-gray-300 ${
+                    isRecommended ? 'bg-gradient-to-br from-yellow-50 to-orange-50 border-yellow-200' : 'bg-white'
+                  }`}
+                >
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="flex-1">
+                      <div className="flex items-center space-x-2 mb-2">
+                        <h3 className="text-lg font-semibold text-gray-900">{elective.name}</h3>
+                        {isRecommended && (
+                          <span className="bg-yellow-500 text-white text-xs px-2 py-1 rounded-full font-medium">
+                            Recommended
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <p className="text-sm text-gray-600">{elective.code} • {elective.credits} Credits</p>
+                        <span className={`px-2 py-1 rounded-full text-xs font-medium text-white ${
+                          elective.category === 'Practical' ? 'bg-orange-500' : 'bg-blue-500'
+                        }`}>
+                          {elective.category}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <p className="text-gray-700 mb-4 text-sm">{elective.description}</p>
+
+                  {avgRating > 0 && (
+                    <div className="mb-4">
+                      {renderStars(avgRating)}
+                    </div>
+                  )}
+
+                  {futureOptions.length > 0 && (
+                    <div className="mb-4 p-3 bg-blue-50 rounded-md border border-blue-200">
+                      <h4 className="text-sm font-medium text-blue-900 mb-2">Future Opportunities:</h4>
+                      <div className="space-y-1">
+                        {futureOptions.slice(0, 2).map(future => (
+                          <p key={future.id} className="text-xs text-blue-700">
+                            → {future.name}
+                          </p>
+                        ))}
+                        {futureOptions.length > 2 && (
+                          <p className="text-xs text-blue-600">+{futureOptions.length - 2} more options</p>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between">
+                    <span className={`px-2 py-1 rounded-full text-xs font-medium text-white ${getDomainColor(elective.domain)}`}>
+                      {elective.domain}
+                    </span>
+                    
+                    {!isSelectionOpen ? (
+                      <div className="flex items-center text-red-600 text-sm">
+                        <Clock className="w-4 h-4 mr-1" />
+                        Deadline passed
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => handleElectiveSelect(elective.id)}
+                        disabled={hasSelectedThisSemester}
+                        className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                          hasSelectedThisSemester
+                            ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                            : isRecommended
+                            ? 'bg-yellow-600 text-white hover:bg-yellow-700'
+                            : 'bg-blue-600 text-white hover:bg-blue-700'
+                        }`}
+                      >
+                        {hasSelectedThisSemester ? 'Already Selected' : 'Select Elective'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {availableElectives.length === 0 && (
         <div className="text-center py-12">
@@ -325,9 +558,9 @@ const StudentElectives: React.FC = () => {
         <ElectiveFeedback
           electiveId={feedbackElective}
           electiveName={electives.find(e => e.id === feedbackElective)?.name || ''}
-          isOpen={!!feedbackElective}
-          onClose={() => setFeedbackElective(null)}
+          isOpen={true}
           onSubmit={handleFeedbackSubmit}
+          onClose={() => setFeedbackElective(null)}
         />
       )}
     </div>
