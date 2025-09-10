@@ -11,7 +11,10 @@ app.use(cors({
   origin: true,
   credentials: true
 }));
-app.use(express.json());
+
+// Increase payload size limit for image uploads
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ limit: '10mb', extended: true }));
 
 // Debug middleware to log all requests
 app.use((req, res, next) => {
@@ -140,13 +143,16 @@ app.post('/api/auth/login', async (req, res) => {
 // Register endpoint
 app.post('/api/auth/register', async (req, res) => {
   try {
-    const { name, email, password, role, department, semester } = req.body;
+    const { name, email, password, role, department, semester, registrationNumber, mobile, section } = req.body;
 
     console.log('📝 Registration attempt:', { 
       email, 
       role, 
       department, 
       semester,
+      registrationNumber,
+      mobile,
+      section,
       body: req.body 
     });
 
@@ -155,13 +161,14 @@ app.post('/api/auth/register', async (req, res) => {
       return res.status(400).json({ error: 'Name, email, and password are required' });
     }
 
-    if (role === 'student' && (!department || !semester)) {
+    if (role === 'student' && (!department || !semester || !registrationNumber)) {
       console.log('❌ Missing student fields:', { 
         department: !!department, 
-        semester: !!semester 
+        semester: !!semester,
+        registrationNumber: !!registrationNumber
       });
       return res.status(400).json({ 
-        error: 'Department and semester are required for students' 
+        error: 'Department, semester, and registration number are required for students' 
       });
     }
 
@@ -169,6 +176,15 @@ app.post('/api/auth/register', async (req, res) => {
     if (existingUser) {
       console.log('❌ User already exists:', email);
       return res.status(400).json({ error: 'Email already exists' });
+    }
+
+    // Check if registration number already exists for students
+    if (role === 'student' && registrationNumber) {
+      const existingRegNumber = await User.findOne({ rollNumber: registrationNumber });
+      if (existingRegNumber) {
+        console.log('❌ Registration number already exists:', registrationNumber);
+        return res.status(400).json({ error: 'Registration number already exists' });
+      }
     }
 
     const saltRounds = 10;
@@ -180,11 +196,14 @@ app.post('/api/auth/register', async (req, res) => {
       password: hashedPassword,
       role: role || 'student',
       department: role === 'student' ? department : undefined,
-      semester: role === 'student' ? semester : undefined
+      semester: role === 'student' ? semester : undefined,
+      rollNumber: role === 'student' ? registrationNumber : undefined,
+      mobile: role === 'student' ? mobile : undefined,
+      section: role === 'student' ? section : undefined
     });
 
     await newUser.save();
-    console.log('✅ User created successfully:', { email });
+    console.log('✅ User created successfully:', { email, registrationNumber });
 
     const token = jwt.sign(
       { userId: newUser._id, role: newUser.role },
@@ -201,7 +220,10 @@ app.post('/api/auth/register', async (req, res) => {
         email: newUser.email,
         role: newUser.role,
         department: newUser.department,
-        semester: newUser.semester
+        semester: newUser.semester,
+        rollNumber: newUser.rollNumber,
+        mobile: newUser.mobile,
+        section: newUser.section
       }
     });
   } catch (error) {
@@ -353,6 +375,145 @@ app.get('/api/electives', async (req, res) => {
   } catch (error) {
     console.error('Error fetching electives:', error);
     res.status(500).json({ error: 'Failed to fetch electives' });
+  }
+});
+
+// Create new elective (Admin only)
+app.post('/api/electives', authenticateToken, async (req, res) => {
+  try {
+    // Check if user is admin
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ error: 'Admin access required' });
+    }
+
+    console.log('🔥 Creating new elective:', req.body);
+    
+    const {
+      name,
+      code,
+      semester,
+      track,
+      description,
+      credits,
+      department,
+      category,
+      electiveCategory,
+      image,
+      selectionDeadline,
+      prerequisites,
+      futureOptions
+    } = req.body;
+
+    // Create new elective
+    const newElective = new Elective({
+      name,
+      code,
+      semester: parseInt(semester),
+      track,
+      description,
+      credits: parseInt(credits),
+      department,
+      category,
+      electiveCategory,
+      image,
+      selectionDeadline: selectionDeadline ? new Date(selectionDeadline) : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+      prerequisites: prerequisites || [],
+      futureOptions: futureOptions || [],
+      isActive: true,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    });
+
+    const savedElective = await newElective.save();
+    console.log('✅ Elective created successfully:', savedElective._id);
+    
+    res.status(201).json({
+      success: true,
+      message: 'Elective created successfully',
+      elective: savedElective
+    });
+  } catch (error) {
+    console.error('❌ Error creating elective:', error);
+    res.status(500).json({ 
+      success: false,
+      error: 'Failed to create elective',
+      details: error.message 
+    });
+  }
+});
+
+// Update elective (Admin only)
+app.put('/api/electives/:id', authenticateToken, async (req, res) => {
+  try {
+    // Check if user is admin
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ error: 'Admin access required' });
+    }
+
+    const { id } = req.params;
+    console.log('🔄 Updating elective:', id, req.body);
+    
+    const updatedElective = await Elective.findByIdAndUpdate(
+      id,
+      { ...req.body, updatedAt: new Date() },
+      { new: true, runValidators: true }
+    );
+
+    if (!updatedElective) {
+      return res.status(404).json({ 
+        success: false,
+        error: 'Elective not found' 
+      });
+    }
+
+    console.log('✅ Elective updated successfully:', updatedElective._id);
+    res.json({
+      success: true,
+      message: 'Elective updated successfully',
+      elective: updatedElective
+    });
+  } catch (error) {
+    console.error('❌ Error updating elective:', error);
+    res.status(500).json({ 
+      success: false,
+      error: 'Failed to update elective',
+      details: error.message 
+    });
+  }
+});
+
+// Delete elective (Admin only)
+app.delete('/api/electives/:id', authenticateToken, async (req, res) => {
+  try {
+    // Check if user is admin
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ error: 'Admin access required' });
+    }
+
+    const { id } = req.params;
+    console.log('🗑️ Deleting elective:', id);
+    
+    const deletedElective = await Elective.findByIdAndDelete(id);
+
+    if (!deletedElective) {
+      return res.status(404).json({ 
+        success: false,
+        error: 'Elective not found' 
+      });
+    }
+
+    console.log('✅ Elective deleted successfully:', deletedElective._id);
+    res.json({
+      success: true,
+      message: 'Elective deleted successfully'
+    });
+  } catch (error) {
+    console.error('❌ Error deleting elective:', error);
+    res.status(500).json({ 
+      success: false,
+      error: 'Failed to delete elective',
+      details: error.message 
+    });
   }
 });
 
