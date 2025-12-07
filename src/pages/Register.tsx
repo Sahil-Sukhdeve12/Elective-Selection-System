@@ -133,11 +133,13 @@ const Register: React.FC = () => {
           message: 'Email or class roll number already exists.'
         });
       }
-    } catch {
+    } catch (error: any) {
+      // Display specific error message from backend
+      const errorMessage = error?.message || 'An unexpected error occurred. Please try again.';
       addNotification({
         type: 'error',
-        title: 'Error',
-        message: 'An unexpected error occurred. Please try again.'
+        title: 'Registration Error',
+        message: errorMessage
       });
     } finally {
       setLoading(false);

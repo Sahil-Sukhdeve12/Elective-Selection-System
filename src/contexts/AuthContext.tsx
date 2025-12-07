@@ -192,9 +192,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       
       return false;
-    } catch (error) {
+    } catch (error: any) {
+      // Extract specific error message from the error object
+      const errorMessage = error?.message || 'Registration failed. Please try again.';
       console.error('Registration failed:', error);
-      return false;
+      
+      // Re-throw with error message so caller can display it
+      throw new Error(errorMessage);
     } finally {
       setLoading(false);
     }
