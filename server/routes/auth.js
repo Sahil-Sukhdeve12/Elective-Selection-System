@@ -72,7 +72,8 @@ router.post('/register', async (req, res) => {
       semester,
       section,
       mobile,
-      registrationNumber
+      registrationNumber,
+      bodyKeys: Object.keys(req.body)
     });
 
     // Use rollNumber if provided, otherwise fallback to rollNo or registrationNumber
@@ -80,10 +81,12 @@ router.post('/register', async (req, res) => {
 
     // Validate required fields
     if (!name || !email || !password) {
+      console.log('❌ Missing required fields:', { name: !!name, email: !!email, password: !!password });
       return res.status(400).json({ message: 'Name, email, and password are required' });
     }
 
     if (role === 'student' && (!finalRollNumber || !department || !semester)) {
+      console.log('❌ Missing student required fields:', { finalRollNumber, department, semester });
       return res.status(400).json({ 
         message: 'Roll number, department, and semester are required for students' 
       });
@@ -150,7 +153,27 @@ router.post('/register', async (req, res) => {
     });
   } catch (error) {
     console.error('Registration error:', error);
-    res.status(500).json({ message: 'Internal server error' });
+    
+    // Handle duplicate key errors
+    if (error.code === 11000) {
+      const field = Object.keys(error.keyPattern)[0];
+      return res.status(400).json({ 
+        message: `${field} already exists. Please use a different ${field}.`
+      });
+    }
+    
+    // Handle validation errors
+    if (error.name === 'ValidationError') {
+      const messages = Object.values(error.errors).map((err: any) => err.message);
+      return res.status(400).json({ 
+        message: messages.join(', ')
+      });
+    }
+    
+    res.status(500).json({ 
+      message: 'Internal server error during registration',
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
   }
 });
 
