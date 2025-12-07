@@ -2,8 +2,9 @@ services:
   - type: web
     name: elective-selection-system
     env: node
+    nodeVersion: 20.7.0
     plan: free
-    buildCommand: npm ci && npm run build
+    buildCommand: npm ci --prefer-offline && npm run build
     startCommand: node simple-server.cjs
     envVars:
       - key: NODE_ENV
