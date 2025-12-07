@@ -6,6 +6,58 @@ import { auth } from '../middleware/auth.js';
 
 const router = express.Router();
 
+// Initialize default admin user (call this once on startup)
+router.post('/init-admin', async (req, res) => {
+  try {
+    // Check if admin already exists
+    const adminExists = await User.findOne({ role: 'admin' });
+    
+    if (adminExists) {
+      return res.status(400).json({ 
+        success: false, 
+        message: 'Admin user already exists',
+        admin: {
+          email: adminExists.email,
+          name: adminExists.name
+        }
+      });
+    }
+
+    // Create default admin user
+    const hashedPassword = await bcrypt.hash('admin@123', 10);
+    const adminUser = new User({
+      name: 'System Administrator',
+      email: 'admin@college.edu',
+      password: hashedPassword,
+      role: 'admin',
+      createdAt: new Date()
+    });
+
+    await adminUser.save();
+
+    console.log('✅ Default admin user created');
+    console.log('   Email: admin@college.edu');
+    console.log('   Password: admin@123');
+
+    res.status(201).json({
+      success: true,
+      message: 'Admin user created successfully',
+      credentials: {
+        email: 'admin@college.edu',
+        password: 'admin@123'
+      },
+      note: 'Please change the password immediately after first login'
+    });
+  } catch (error) {
+    console.error('Error creating admin user:', error);
+    res.status(500).json({ 
+      success: false, 
+      message: 'Failed to create admin user',
+      error: error.message 
+    });
+  }
+});
+
 // Register user
 router.post('/register', async (req, res) => {
   try {
