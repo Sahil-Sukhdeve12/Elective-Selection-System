@@ -1,0 +1,7 @@
+{
+  "name": "elective-selection-api",
+  "version": "1.0.0",
+  "description": "API routes and logic for Elective Selection System",
+  "private": true,
+  "type": "module"
+}
