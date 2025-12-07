@@ -37,38 +37,50 @@ const seedData = async () => {
     console.log('Cleared existing data');
 
     // Create admin user
-    const adminPassword = await bcrypt.hash('admin123', 10);
+    const adminPassword = await bcrypt.hash('admin@123', 10);
     const admin = new User({
-      name: 'Admin User',
+      name: 'System Administrator',
       email: 'admin@college.edu',
       password: adminPassword,
       role: 'admin'
     });
     await admin.save();
-    console.log('Created admin user: admin@college.edu / admin123');
+    console.log('✅ Created admin user');
+    console.log('   Email: admin@college.edu');
+    console.log('   Password: admin@123');
 
     // Create student user
-    const studentPassword = await bcrypt.hash('student123', 10);
+    const studentPassword = await bcrypt.hash('student@123', 10);
     const student = new User({
-      name: 'John Doe',
+      name: 'Test Student',
       email: 'student@college.edu',
       password: studentPassword,
-      rollNumber: '2021CS001',
+      rollNumber: '21CS001',
       role: 'student',
-      department: 'Computer Science',
-      semester: 5
+      department: 'Artificial Intelligence',
+      semester: 3,
+      section: 'A'
     });
     await student.save();
-    console.log('Created student user: student@college.edu / student123 (Roll: 2021CS001)');
+    console.log('✅ Created student user');
+    console.log('   Email: student@college.edu');
+    console.log('   Password: student@123');
+    console.log('   Roll Number: 21CS001');
 
     // No hardcoded electives - admins will create them through the interface
-    console.log('Database setup complete - no hardcoded electives created.');
-    console.log('Database seeded successfully!');
+    console.log('\n📊 Database setup complete - no hardcoded electives created.');
+    console.log('Admins can create electives through the admin dashboard.');
     
-    console.log('\n=== LOGIN CREDENTIALS ===');
-    console.log('Admin: admin@college.edu / admin123');
-    console.log('Student: student@college.edu / student123');
-    console.log('========================\n');
+    console.log('\n' + '='.repeat(50));
+    console.log('🔐 LOGIN CREDENTIALS');
+    console.log('='.repeat(50));
+    console.log('ADMIN:');
+    console.log('  Email: admin@college.edu');
+    console.log('  Password: admin@123');
+    console.log('\nSTUDENT:');
+    console.log('  Email: student@college.edu');
+    console.log('  Password: student@123');
+    console.log('='.repeat(50) + '\n');
 
   } catch (error) {
     console.error('Error seeding database:', error);
