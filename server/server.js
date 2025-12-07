@@ -39,11 +39,25 @@ app.use('/api/system-config', systemConfigRoutes);
 app.use('/api/notifications', notificationRoutes);
 
 // Serve static files from the React app build directory
-app.use(express.static(path.join(__dirname, '../dist')));
+const distPath = path.join(__dirname, '../dist');
+console.log('📁 Serving static files from:', distPath);
+app.use(express.static(distPath));
 
-// Basic route for testing
-app.get('/', (req, res) => {
-  res.json({ message: 'Elective Selection System API is running!' });
+// Catch-all route: Serve React app for all non-API routes
+app.get('*', (req, res) => {
+  // Don't serve React app for API requests
+  if (req.path.startsWith('/api')) {
+    return res.status(404).json({ error: 'API endpoint not found' });
+  }
+  
+  // Serve React app
+  const indexPath = path.join(distPath, 'index.html');
+  res.sendFile(indexPath, (err) => {
+    if (err) {
+      console.error('Error serving index.html:', err);
+      res.status(404).json({ error: 'Application not found' });
+    }
+  });
 });
 
 // Error handling middleware
