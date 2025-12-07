@@ -36,11 +36,13 @@ const Login: React.FC = () => {
           message: 'Invalid email or password. Please try again.'
         });
       }
-    } catch (error) {
+    } catch (error: any) {
+      // Display specific error message from backend
+      const errorMessage = error?.message || 'An unexpected error occurred. Please try again.';
       addNotification({
         type: 'error',
-        title: 'Error',
-        message: 'An unexpected error occurred. Please try again.'
+        title: 'Login Error',
+        message: errorMessage
       });
     } finally {
       setLoading(false);
