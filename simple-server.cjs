@@ -1,18 +1,30 @@
 /**
  * Simple Node.js server entry point for Render deployment
- * This file starts the Express server with proper production configuration
+ * CommonJS wrapper for ES module server
  */
 
-require('dotenv').config({ 
-  path: require('path').join(__dirname, 'config', 'env', '.env.production')
+const path = require('path');
+const dotenv = require('dotenv');
+
+// Load production environment variables
+dotenv.config({ 
+  path: path.join(__dirname, 'config', 'env', '.env.production')
 });
 
-const app = require('./server/server.js').default;
-
-const PORT = process.env.PORT || 5000;
-
-app.listen(PORT, () => {
-  console.log(`\n🚀 Server running on port ${PORT}`);
-  console.log(`📝 Environment: ${process.env.NODE_ENV || 'development'}`);
-  console.log(`🗄️  MongoDB: ${process.env.MONGODB_URI ? 'Connected' : 'Not configured'}\n`);
-});
+// Import ES module dynamically
+(async () => {
+  try {
+    const { default: app } = await import('./server/server.js');
+    
+    const PORT = process.env.PORT || 5000;
+    
+    app.listen(PORT, () => {
+      console.log(`\n🚀 Server running on port ${PORT}`);
+      console.log(`📝 Environment: ${process.env.NODE_ENV || 'development'}`);
+      console.log(`🗄️  MongoDB: ${process.env.MONGODB_URI ? 'Connected' : 'Not configured'}\n`);
+    });
+  } catch (error) {
+    console.error('❌ Failed to start server:', error);
+    process.exit(1);
+  }
+})();
