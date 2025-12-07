@@ -7,15 +7,16 @@
     "node": "20.x"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "lint": "eslint .",
-    "preview": "vite preview",
-    "server": "node simple-server.cjs",
-    "server:dev": "nodemon simple-server.cjs",
-    "seed": "node server/seed.js",
-    "export-users": "node server/export-users.js",
-    "start": "node simple-server.cjs",
+    "dev": "vite --config config/build/vite.config.ts",
+    "build": "vite build --config config/build/vite.config.ts",
+    "lint": "eslint . --config config/build/eslint.config.js",
+    "preview": "vite preview --config config/build/vite.config.ts",
+    "server": "node server/server.js",
+    "server:dev": "nodemon server/server.js",
+    "seed": "node scripts/database/seed.js",
+    "seed:sections": "node scripts/database/seed-with-sections.js",
+    "export-users": "node scripts/database/export-users.js",
+    "start": "node server/server.js",
     "start:local": "npm run build && npm run server"
   },
   "dependencies": {

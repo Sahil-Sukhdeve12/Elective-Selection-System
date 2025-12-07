@@ -10,11 +10,13 @@ import electiveRoutes from './routes/electives.js';
 import userRoutes from './routes/users.js';
 import studentRoutes from './routes/students.js';
 import systemConfigRoutes from './routes/systemConfig.js';
+import notificationRoutes from './routes/notifications.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-dotenv.config({ quiet: true });
+// Load environment variables from config/env folder
+dotenv.config({ path: path.join(__dirname, '..', 'config', 'env', '.env'), quiet: true });
 
 const app = express();
 
@@ -34,6 +36,7 @@ app.use('/api/electives', electiveRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/student', studentRoutes);
 app.use('/api/system-config', systemConfigRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 // Serve static files from the React app build directory
 app.use(express.static(path.join(__dirname, '../dist')));

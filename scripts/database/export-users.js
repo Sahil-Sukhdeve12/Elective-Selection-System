@@ -1,9 +1,9 @@
 const mongoose = require('mongoose');
-require('dotenv').config();
+require('dotenv').config({ path: require('path').join(__dirname, '..', '..', 'config', 'env', '.env') });
 
-const User = require('./models/User');
-const Elective = require('./models/Elective');
-const StudentElective = require('./models/StudentElective');
+const User = require('../../server/models/User');
+const Elective = require('../../server/models/Elective');
+const StudentElective = require('../../server/models/StudentElective');
 
 const connectDB = async () => {
   try {

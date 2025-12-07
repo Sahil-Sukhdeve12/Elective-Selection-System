@@ -9,10 +9,10 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 // Load environment variables
-dotenv.config({ path: join(__dirname, '..', '.env') });
+dotenv.config({ path: join(__dirname, '..', '..', 'config', 'env', '.env') });
 
-import User from './models/User.js';
-import Elective from './models/Elective.js';
+import User from '../../server/models/User.js';
+import Elective from '../../server/models/Elective.js';
 
 const connectDB = async () => {
   try {

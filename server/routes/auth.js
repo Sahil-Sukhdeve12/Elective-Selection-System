@@ -239,4 +239,111 @@ router.put('/profile', auth, async (req, res) => {
   }
 });
 
+// Request password reset
+router.post('/forgot-password', async (req, res) => {
+  try {
+    const { email } = req.body;
+
+    if (!email) {
+      return res.status(400).json({ message: 'Email is required' });
+    }
+
+    // Find user
+    const user = await User.findOne({ email });
+    if (!user) {
+      // Don't reveal if user exists or not (security best practice)
+      return res.json({ 
+        message: 'If an account with that email exists, a password reset link has been sent.' 
+      });
+    }
+
+    // Generate reset token
+    const resetToken = jwt.sign(
+      { id: user._id, email: user.email },
+      process.env.JWT_SECRET + user.password, // Include password to invalidate token if password changes
+      { expiresIn: '1h' }
+    );
+
+    // Import email service
+    const { sendPasswordResetEmail } = await import('../services/emailService.js');
+
+    // Send email
+    try {
+      await sendPasswordResetEmail(user.email, resetToken, user.name);
+      console.log('✅ Password reset email sent to:', user.email);
+    } catch (emailError) {
+      console.error('❌ Email send failed:', emailError);
+      // Log token to console as fallback
+      console.log('\n🔐 PASSWORD RESET TOKEN (Email failed to send):');
+      console.log('Email:', user.email);
+      console.log('Reset Link:', `${process.env.FRONTEND_URL}/reset-password?token=${resetToken}`);
+      console.log('Token expires in 1 hour\n');
+    }
+
+    res.json({
+      message: 'If an account with that email exists, a password reset link has been sent.'
+    });
+  } catch (error) {
+    console.error('Forgot password error:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+});
+
+// Reset password
+router.post('/reset-password', async (req, res) => {
+  try {
+    const { token, newPassword } = req.body;
+
+    if (!token || !newPassword) {
+      return res.status(400).json({ message: 'Token and new password are required' });
+    }
+
+    if (newPassword.length < 6) {
+      return res.status(400).json({ message: 'Password must be at least 6 characters long' });
+    }
+
+    // Decode token to get user ID
+    let decoded;
+    try {
+      // First decode without verification to get user ID
+      decoded = jwt.decode(token);
+      if (!decoded || !decoded.id) {
+        return res.status(400).json({ message: 'Invalid or expired reset token' });
+      }
+    } catch (error) {
+      return res.status(400).json({ message: 'Invalid or expired reset token' });
+    }
+
+    // Find user
+    const user = await User.findById(decoded.id);
+    if (!user) {
+      return res.status(400).json({ message: 'Invalid or expired reset token' });
+    }
+
+    // Verify token with user's current password
+    try {
+      jwt.verify(token, process.env.JWT_SECRET + user.password);
+    } catch (error) {
+      return res.status(400).json({ message: 'Invalid or expired reset token' });
+    }
+
+    // Hash new password
+    const saltRounds = 10;
+    const hashedPassword = await bcrypt.hash(newPassword, saltRounds);
+
+    // Update password
+    user.password = hashedPassword;
+    await user.save();
+
+    console.log('✅ Password reset successful for:', user.email);
+
+    res.json({
+      message: 'Password has been reset successfully. You can now login with your new password.'
+    });
+  } catch (error) {
+    console.error('Reset password error:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+});
+
 export default router;

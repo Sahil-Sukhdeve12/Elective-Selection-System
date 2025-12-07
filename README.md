@@ -408,61 +408,60 @@ To create a new admin:### Option 1: Render.com (Recommended - Easiest)
 
 
 
-## 📁 Project Structure```bash
+## 📁 Project Structure
 
-# Required
+The project follows a clean, organized folder structure for better maintainability:
 
-```MONGODB_URI=your-production-mongodb-url
-
-elective-management-system/JWT_SECRET=strong-random-secret-key
-
-├── src/                      # Frontend source codeFRONTEND_URL=https://your-frontend-url.com
-
-│   ├── components/          # React componentsNODE_ENV=production
-
-│   │   ├── common/         # Shared components
-
-│   │   └── layout/         # Layout components# Optional (for email features)
-
-│   ├── contexts/           # React contexts (Auth, Data, Theme)SMTP_HOST=smtp.gmail.com
-
-│   ├── pages/              # Page componentsSMTP_PORT=587
-
-│   │   ├── admin/          # Admin dashboard pagesSMTP_USER=your-email@gmail.com
-
-│   │   └── student/        # Student portal pagesSMTP_PASSWORD=your-app-password
-
-│   ├── services/           # API services```
-
-│   ├── utils/              # Utility functions
-
-│   └── App.tsx             # Main app component---
-
+```
+project/
+├── 📁 config/              # All configuration files
+│   ├── build/             # Build tool configs (Vite, Tailwind, ESLint)
+│   ├── typescript/        # TypeScript configurations
+│   ├── env/              # Environment variables
+│   └── deployment/       # Render, Vercel configs
 │
+├── 📁 src/                # Frontend source code
+│   ├── components/       # React components
+│   ├── contexts/         # React contexts (Auth, Data, Theme)
+│   ├── pages/            # Page components
+│   │   ├── admin/       # Admin dashboard pages
+│   │   └── student/     # Student portal pages
+│   ├── services/        # API services
+│   └── utils/           # Utility functions
+│
+├── 📁 server/            # Backend source code
+│   ├── models/          # Mongoose models
+│   ├── routes/          # API routes
+│   ├── middleware/      # Express middleware
+│   └── server.js        # Express server entry point
+│
+├── 📁 scripts/          # Utility scripts
+│   └── database/        # Database seeding and management
+│
+├── 📁 docs/             # Documentation
+│   └── guides/          # Deployment and setup guides
+│
+├── index.html           # Main HTML entry point
+├── package.json         # Dependencies
+└── PROJECT_STRUCTURE.md # Detailed structure documentation
+```
 
-├── server/                  # Backend source code## 🐛 Troubleshooting
+> 📖 For detailed structure documentation, see [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md)
 
-│   ├── models/             # Mongoose models
+---
 
-│   ├── routes/             # API routes### Problem: "Cannot connect to MongoDB"
+## 🐛 Troubleshooting
 
-│   └── middleware/         # Express middleware
+### Problem: "Cannot connect to MongoDB"
 
-│**Solution**:
+**Solution**:
+- Check your `config/env/.env` file has correct `MONGODB_URI`
+- Verify MongoDB Atlas IP whitelist (allow 0.0.0.0/0 for testing)
+- Ensure database user password is correct
 
-├── simple-server.cjs        # Express server entry point- Check your `.env` file has correct `MONGODB_URI`
+### Problem: "Port 5000 already in use"
 
-├── .env.example            # Environment variables template- Verify MongoDB Atlas IP whitelist (allow 0.0.0.0/0 for testing)
-
-├── package.json            # Dependencies- Ensure database user password is correct
-
-└── vite.config.ts          # Vite configuration
-
-```### Problem: "Port 5000 already in use"
-
-
-
----**Solution**:
+**Solution**:
 
 ```bash
 
