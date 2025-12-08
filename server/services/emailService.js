@@ -4,7 +4,6 @@ import nodemailer from 'nodemailer';
 const createTransporter = () => {
   // Check if email is configured
   if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASSWORD) {
-    console.warn('⚠️  Email service not configured. Emails will be logged to console only.');
     return null;
   }
 
@@ -25,11 +24,7 @@ export const sendEmail = async ({ to, subject, html, text }) => {
 
   // If email not configured, log to console instead
   if (!transporter) {
-    console.log('\n📧 ============ EMAIL (NOT SENT - NO CONFIG) ============');
-    console.log('To:', to);
-    console.log('Subject:', subject);
-    console.log('Message:', text || html);
-    console.log('=======================================================\n');
+
     return { success: true, message: 'Email logged to console (email not configured)' };
   }
 
@@ -43,16 +38,10 @@ export const sendEmail = async ({ to, subject, html, text }) => {
     };
 
     const info = await transporter.sendMail(mailOptions);
-    console.log('✅ Email sent successfully:', info.messageId);
     return { success: true, messageId: info.messageId };
   } catch (error) {
-    console.error('❌ Email send error:', error);
     // Log to console as fallback
-    console.log('\n📧 ============ EMAIL (FALLBACK) ============');
-    console.log('To:', to);
-    console.log('Subject:', subject);
-    console.log('Message:', text || html);
-    console.log('===========================================\n');
+
     throw error;
   }
 };

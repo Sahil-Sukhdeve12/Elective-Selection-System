@@ -9,13 +9,6 @@ const router = express.Router();
 router.post('/send-email', auth, isAdmin, async (req, res) => {
   try {
     const { subject, message, recipients, alertType, filters } = req.body;
-
-    console.log('📧 Email notification request:', { 
-      recipientCount: recipients?.length,
-      alertType,
-      filters 
-    });
-
     if (!recipients || recipients.length === 0) {
       return res.status(400).json({ 
         success: false, 
@@ -33,9 +26,6 @@ router.post('/send-email', auth, isAdmin, async (req, res) => {
     };
 
     const results = await sendBulkNotifications(recipients, alertData);
-
-    console.log('✅ Bulk email results:', results);
-
     res.json({
       success: true,
       message: `Email sent to ${results.sent} out of ${results.total} recipients`,
@@ -44,7 +34,6 @@ router.post('/send-email', auth, isAdmin, async (req, res) => {
       errors: results.errors
     });
   } catch (error) {
-    console.error('❌ Email send error:', error);
     res.status(500).json({
       success: false,
       message: 'Failed to send emails',
@@ -88,7 +77,6 @@ router.post('/send-to-users', auth, isAdmin, async (req, res) => {
       failedCount: results.failed
     });
   } catch (error) {
-    console.error('❌ Email send error:', error);
     res.status(500).json({
       success: false,
       message: 'Failed to send emails',
@@ -116,7 +104,6 @@ router.post('/test-email', auth, isAdmin, async (req, res) => {
       message: `Test email sent successfully to ${testEmail}`
     });
   } catch (error) {
-    console.error('❌ Test email error:', error);
     res.status(500).json({
       success: false,
       message: 'Failed to send test email',

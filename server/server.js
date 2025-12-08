@@ -40,7 +40,6 @@ app.use('/api/notifications', notificationRoutes);
 
 // Serve static files from the React app build directory
 const distPath = path.join(__dirname, '../dist');
-console.log('📁 Serving static files from:', distPath);
 app.use(express.static(distPath));
 
 // Catch-all middleware: Serve React app for all non-API routes
@@ -54,7 +53,6 @@ app.use((req, res, next) => {
   const indexPath = path.join(distPath, 'index.html');
   res.sendFile(indexPath, (err) => {
     if (err) {
-      console.error('Error serving index.html:', err);
       res.status(404).json({ error: 'Application not found' });
     }
   });
@@ -62,7 +60,6 @@ app.use((req, res, next) => {
 
 // Error handling middleware
 app.use((err, req, res, next) => {
-  console.error('Error:', err);
   res.status(500).json({ 
     message: 'Something went wrong!',
     error: process.env.NODE_ENV === 'development' ? err.message : 'Internal server error'
@@ -74,9 +71,7 @@ const connectDB = async () => {
   try {
     const mongoURI = process.env.MONGODB_URI || 'mongodb://localhost:27017/elective-selection';
     await mongoose.connect(mongoURI);
-    console.log('Connected to MongoDB');
   } catch (error) {
-    console.error('Database connection error:', error);
     process.exit(1);
   }
 };
@@ -88,8 +83,7 @@ const startServer = async () => {
   await connectDB();
   
   app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
-    console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
+    // Server started
   });
 };
 

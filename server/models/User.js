@@ -15,16 +15,7 @@ const userSchema = new mongoose.Schema({
   },
   password: {
     type: String,
-    required: true,
-    minlength: 8,
-    maxlength: 16,
-    validate: {
-      validator: function(password) {
-        // Check for at least one uppercase letter and one special character
-        return /[A-Z]/.test(password) && /[!@#$%^&*]/.test(password);
-      },
-      message: 'Password must contain at least one uppercase letter and one special character (!@#$%^&*)'
-    }
+    required: true
   },
   rollNumber: {
     type: String,

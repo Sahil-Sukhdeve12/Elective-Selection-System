@@ -107,6 +107,5 @@ electiveSchema.pre('save', function(next) {
 // Index for better query performance
 electiveSchema.index({ semester: 1, department: 1, electiveCategory: 1 });
 electiveSchema.index({ track: 1 });
-electiveSchema.index({ code: 1 });
 
 export default mongoose.model('Elective', electiveSchema);

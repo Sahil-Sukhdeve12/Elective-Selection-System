@@ -25,7 +25,6 @@ router.get('/', async (req, res) => {
 
     res.json(electives);
   } catch (error) {
-    console.error('Get electives error:', error);
     res.status(500).json({ message: 'Internal server error' });
   }
 });
@@ -44,7 +43,6 @@ router.get('/:id', async (req, res) => {
 
     res.json(elective);
   } catch (error) {
-    console.error('Get elective error:', error);
     res.status(500).json({ message: 'Internal server error' });
   }
 });
@@ -69,7 +67,6 @@ router.post('/', auth, isAdmin, async (req, res) => {
       elective: populatedElective
     });
   } catch (error) {
-    console.error('Create elective error:', error);
     if (error.code === 11000) {
       res.status(400).json({ message: 'Elective code already exists' });
     } else {
@@ -97,7 +94,6 @@ router.put('/:id/clear-enrollment', auth, isAdmin, async (req, res) => {
       elective
     });
   } catch (error) {
-    console.error('Clear enrollment error:', error);
     res.status(500).json({ message: 'Internal server error' });
   }
 });
@@ -121,7 +117,6 @@ router.put('/:id', auth, isAdmin, async (req, res) => {
       elective
     });
   } catch (error) {
-    console.error('Update elective error:', error);
     res.status(500).json({ message: 'Internal server error' });
   }
 });
@@ -141,7 +136,6 @@ router.delete('/:id', auth, isAdmin, async (req, res) => {
 
     res.json({ message: 'Elective deleted successfully' });
   } catch (error) {
-    console.error('Delete elective error:', error);
     res.status(500).json({ message: 'Internal server error' });
   }
 });
@@ -152,29 +146,16 @@ router.post('/select/:id', auth, isStudent, async (req, res) => {
   try {
     const electiveId = req.params.id;
     const { studentId, semester } = req.body;
-
-    console.log('📥 Received elective selection request:', { 
-      electiveId, 
-      studentId, 
-      semester,
-      authenticatedUser: req.user.id 
-    });
-
     // Check if elective exists and is active
     const elective = await Elective.findById(electiveId);
     if (!elective || !elective.isActive) {
-      console.log('❌ Elective not found or inactive:', electiveId);
       return res.status(404).json({ 
         success: false,
         error: 'Elective not found or is not active' 
       });
     }
-
-    console.log('✅ Elective found:', elective.name, elective.code);
-
     // Check deadline
     if (elective.selectionDeadline && new Date() > elective.selectionDeadline) {
-      console.log('❌ Selection deadline passed for:', elective.name);
       return res.status(400).json({ 
         success: false,
         error: 'Selection deadline has passed' 
@@ -190,15 +171,11 @@ router.post('/select/:id', auth, isStudent, async (req, res) => {
     });
 
     if (existingSelection) {
-      console.log('⚠️ Student already selected this elective:', existingSelection);
       return res.status(400).json({ 
         success: false,
         error: 'You have already selected this elective for this semester' 
       });
     }
-
-    console.log('✅ No existing selection found, proceeding to create new selection');
-
     // Create selection using correct model field names
     const studentElective = new StudentElective({
       student: studentId || req.user.id,  // Uses 'student' not 'studentId'
@@ -210,8 +187,6 @@ router.post('/select/:id', auth, isStudent, async (req, res) => {
     });
 
     await studentElective.save();
-    console.log('✅ Selection saved to MongoDB:', studentElective);
-
     // Populate the elective details before returning
     await studentElective.populate('elective', 'name code credits track category');
     
@@ -221,7 +196,6 @@ router.post('/select/:id', auth, isStudent, async (req, res) => {
       selection: studentElective
     });
   } catch (error) {
-    console.error('❌ Select elective error:', error);
     res.status(500).json({ 
       success: false,
       error: 'Internal server error',
@@ -301,7 +275,6 @@ router.post('/:id/select', auth, isStudent, async (req, res) => {
       selection: studentElective
     });
   } catch (error) {
-    console.error('Select elective error:', error);
     res.status(500).json({ message: 'Internal server error' });
   }
 });
@@ -315,7 +288,6 @@ router.get('/student/my-electives', auth, isStudent, async (req, res) => {
 
     res.json(studentElectives);
   } catch (error) {
-    console.error('Get student electives error:', error);
     res.status(500).json({ message: 'Internal server error' });
   }
 });
@@ -349,7 +321,6 @@ router.post('/feedback', auth, isStudent, async (req, res) => {
       feedback: electiveFeedback
     });
   } catch (error) {
-    console.error('Submit feedback error:', error);
     res.status(500).json({ message: 'Internal server error' });
   }
 });
@@ -398,7 +369,6 @@ router.post('/recommendations', auth, isStudent, async (req, res) => {
 
     res.json(recommendations);
   } catch (error) {
-    console.error('Get recommendations error:', error);
     res.status(500).json({ message: 'Internal server error' });
   }
 });

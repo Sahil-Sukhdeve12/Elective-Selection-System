@@ -35,10 +35,6 @@ router.post('/init-admin', async (req, res) => {
 
     await adminUser.save();
 
-    console.log('✅ Default admin user created');
-    console.log('   Email: admin@college.edu');
-    console.log('   Password: admin@123');
-
     res.status(201).json({
       success: true,
       message: 'Admin user created successfully',
@@ -49,7 +45,6 @@ router.post('/init-admin', async (req, res) => {
       note: 'Please change the password immediately after first login'
     });
   } catch (error) {
-    console.error('Error creating admin user:', error);
     res.status(500).json({ 
       success: false, 
       message: 'Failed to create admin user',
@@ -63,30 +58,15 @@ router.post('/register', async (req, res) => {
   try {
     const { name, email, password, role, department, semester, rollNumber, rollNo, section, mobile, registrationNumber } = req.body;
 
-    console.log('📝 Registration attempt:', { 
-      email, 
-      role, 
-      rollNumber, 
-      rollNo, 
-      department, 
-      semester,
-      section,
-      mobile,
-      registrationNumber,
-      bodyKeys: Object.keys(req.body)
-    });
-
     // Use rollNumber if provided, otherwise fallback to rollNo or registrationNumber
     const finalRollNumber = rollNumber || rollNo || registrationNumber;
 
     // Validate required fields
     if (!name || !email || !password) {
-      console.log('❌ Missing required fields:', { name: !!name, email: !!email, password: !!password });
       return res.status(400).json({ message: 'Name, email, and password are required' });
     }
 
     if (role === 'student' && (!finalRollNumber || !department || !semester)) {
-      console.log('❌ Missing student required fields:', { finalRollNumber, department, semester });
       return res.status(400).json({ 
         message: 'Roll number, department, and semester are required for students' 
       });
@@ -95,7 +75,6 @@ router.post('/register', async (req, res) => {
     // Check if user already exists
     const existingUser = await User.findOne({ email });
     if (existingUser) {
-      console.log('❌ User already exists:', email);
       return res.status(400).json({ message: 'Email or registration number already exists' });
     }
 
@@ -103,7 +82,6 @@ router.post('/register', async (req, res) => {
     if (role === 'student' && finalRollNumber) {
       const existingRollNumber = await User.findOne({ rollNumber: finalRollNumber });
       if (existingRollNumber) {
-        console.log('❌ Roll number already exists:', finalRollNumber);
         return res.status(400).json({ message: 'Email or registration number already exists' });
       }
     }
@@ -126,8 +104,6 @@ router.post('/register', async (req, res) => {
     });
 
     await user.save();
-    console.log('✅ User created successfully:', { email, rollNumber: finalRollNumber });
-
     // Generate JWT token
     const token = jwt.sign(
       { id: user._id, role: user.role },
@@ -152,8 +128,6 @@ router.post('/register', async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Registration error:', error);
-    
     // Handle duplicate key errors
     if (error.code === 11000) {
       const field = Object.keys(error.keyPattern)[0];
@@ -164,7 +138,7 @@ router.post('/register', async (req, res) => {
     
     // Handle validation errors
     if (error.name === 'ValidationError') {
-      const messages = Object.values(error.errors).map((err: any) => err.message);
+      const messages = Object.values(error.errors).map((err) => err.message);
       return res.status(400).json({ 
         message: messages.join(', ')
       });
@@ -219,7 +193,6 @@ router.post('/login', async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Login error:', error);
     res.status(500).json({ message: 'Internal server error' });
   }
 });
@@ -244,7 +217,6 @@ router.get('/me', auth, async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Get user error:', error);
     res.status(500).json({ message: 'Internal server error' });
   }
 });
@@ -253,9 +225,6 @@ router.get('/me', auth, async (req, res) => {
 router.put('/profile', auth, async (req, res) => {
   try {
     const { name, department, semester, preferences, isNewUser, rollNo, rollNumber, section, email, mobile } = req.body;
-    
-    console.log('Profile update request:', { name, department, semester, rollNo, rollNumber, section, email, mobile });
-    
     const updateData = {};
     if (name) updateData.name = name;
     if (email) updateData.email = email;
@@ -267,9 +236,6 @@ router.put('/profile', auth, async (req, res) => {
     if (mobile) updateData.mobile = mobile;
     if (preferences) updateData.preferences = preferences;
     if (typeof isNewUser === 'boolean') updateData.isNewUser = isNewUser;
-
-    console.log('Update data prepared:', updateData);
-
     const user = await User.findByIdAndUpdate(
       req.user.id,
       updateData,
@@ -279,9 +245,6 @@ router.put('/profile', auth, async (req, res) => {
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
     }
-
-    console.log('User updated successfully:', user.email);
-
     res.json({
       message: 'Profile updated successfully',
       user: {
@@ -300,12 +263,7 @@ router.put('/profile', auth, async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Update profile error:', error);
-    console.error('Error details:', {
-      message: error.message,
-      stack: error.stack,
-      name: error.name
-    });
+
     res.status(500).json({ 
       error: 'Internal server error', 
       details: error.message,
@@ -345,21 +303,15 @@ router.post('/forgot-password', async (req, res) => {
     // Send email
     try {
       await sendPasswordResetEmail(user.email, resetToken, user.name);
-      console.log('✅ Password reset email sent to:', user.email);
     } catch (emailError) {
-      console.error('❌ Email send failed:', emailError);
       // Log token to console as fallback
-      console.log('\n🔐 PASSWORD RESET TOKEN (Email failed to send):');
-      console.log('Email:', user.email);
-      console.log('Reset Link:', `${process.env.FRONTEND_URL}/reset-password?token=${resetToken}`);
-      console.log('Token expires in 1 hour\n');
+
     }
 
     res.json({
       message: 'If an account with that email exists, a password reset link has been sent.'
     });
   } catch (error) {
-    console.error('Forgot password error:', error);
     res.status(500).json({ message: 'Internal server error' });
   }
 });
@@ -409,14 +361,10 @@ router.post('/reset-password', async (req, res) => {
     // Update password
     user.password = hashedPassword;
     await user.save();
-
-    console.log('✅ Password reset successful for:', user.email);
-
     res.json({
       message: 'Password has been reset successfully. You can now login with your new password.'
     });
   } catch (error) {
-    console.error('Reset password error:', error);
     res.status(500).json({ message: 'Internal server error' });
   }
 });
