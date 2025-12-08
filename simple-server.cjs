@@ -500,7 +500,14 @@ app.post('/api/auth/forgot-password', async (req, res) => {
     // Send email if transporter is configured
     const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/reset-password?token=${resetToken}`;
     
+    // Ensure transporter is initialized
+    if (!emailTransporter) {
+      console.log('⚠ Email transporter not initialized, attempting to create...');
+      emailTransporter = await createEmailTransporter();
+    }
+    
     if (emailTransporter) {
+      console.log('📧 Attempting to send password reset email to:', user.email);
       const mailOptions = {
         from: process.env.EMAIL_FROM || process.env.SMTP_USER,
         to: user.email,
@@ -582,9 +589,13 @@ app.post('/api/auth/forgot-password', async (req, res) => {
       }
     } else {
       // Email not configured - log token to console for manual password reset
-      
-      
-      
+      console.log('⚠ Email service not configured');
+      console.log('Password reset URL (use this for testing):', resetUrl);
+      console.log('Environment check:', {
+        SMTP_HOST: process.env.SMTP_HOST,
+        SMTP_USER: process.env.SMTP_USER,
+        SMTP_PASSWORD: process.env.SMTP_PASSWORD ? '***set***' : 'NOT SET'
+      });
       
       
       
