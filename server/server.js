@@ -22,12 +22,15 @@ const app = express();
 
 // Middleware - CORS MUST be first
 // Configure CORS to allow requests from any origin
-app.use(cors({
+const corsOptions = {
   origin: '*',
   credentials: false,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
-}));
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+  optionsSuccessStatus: 200
+};
+
+app.use(cors(corsOptions));
 
 app.use(express.json({ limit: '10mb' })); // Increased limit for base64 images
 app.use(express.urlencoded({ extended: true }));
@@ -77,9 +80,14 @@ app.use((err, req, res, next) => {
 const connectDB = async () => {
   try {
     const mongoURI = process.env.MONGODB_URI || 'mongodb://localhost:27017/elective-selection';
-    await mongoose.connect(mongoURI);
+    await mongoose.connect(mongoURI, {
+      serverSelectionTimeoutMS: 5000,
+      connectTimeoutMS: 10000,
+    });
   } catch (error) {
-    process.exit(1);
+    console.error('MongoDB connection failed:', error.message);
+    // Don't exit - allow server to run even if DB is down
+    // This prevents Render from showing 503 errors
   }
 };
 
@@ -90,10 +98,13 @@ const startServer = async () => {
   await connectDB();
   
   app.listen(PORT, () => {
-    // Server started
+    console.log(`Server running on port ${PORT}`);
   });
 };
 
-startServer();
+startServer().catch((error) => {
+  console.error('Failed to start server:', error);
+  process.exit(1);
+});
 
 export default app;
