@@ -280,9 +280,19 @@ const createEmailTransporter = async () => {
 
   try {
     const nodemailerModule = await import('nodemailer');
-    // Handle both ESM default export and direct access
-    const nodemailer = nodemailerModule.default || nodemailerModule;
-    return nodemailer.createTransporter({
+    console.log('Nodemailer module keys:', Object.keys(nodemailerModule));
+    
+    // Try different ways to access createTransporter
+    const createTransporter = 
+      nodemailerModule.createTransporter ||
+      nodemailerModule.default?.createTransporter ||
+      (nodemailerModule.default?.default && nodemailerModule.default.default.createTransporter);
+    
+    if (!createTransporter) {
+      throw new Error('Could not find createTransporter function in nodemailer module');
+    }
+    
+    return createTransporter({
       host: process.env.SMTP_HOST,
       port: parseInt(process.env.SMTP_PORT || '587'),
       secure: process.env.SMTP_SECURE === 'true',
