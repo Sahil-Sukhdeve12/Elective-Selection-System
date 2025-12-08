@@ -4,7 +4,6 @@ const cors = require('cors');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const path = require('path');
-const nodemailer = require('nodemailer').default || require('nodemailer');
 require('dotenv').config({ quiet: true });
 
 const app = express();
@@ -271,26 +270,40 @@ feedbackResponseSchema.index({ templateId: 1, studentId: 1 }, { unique: true });
 
 const FeedbackResponse = mongoose.model('FeedbackResponse', feedbackResponseSchema);
 
-// Email Configuration
-const createEmailTransporter = () => {
+// Email Configuration - Use dynamic import for ESM nodemailer
+let emailTransporter = null;
+const createEmailTransporter = async () => {
   // Check if email is configured
   if (!process.env.SMTP_HOST || !process.env.SMTP_USER) {
-    
     return null;
   }
 
-  return nodemailer.createTransporter({
-    host: process.env.SMTP_HOST,
-    port: parseInt(process.env.SMTP_PORT || '587'),
-    secure: process.env.SMTP_SECURE === 'true', // true for 465, false for other ports
-    auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASSWORD
-    }
-  });
+  try {
+    const nodemailer = await import('nodemailer');
+    return nodemailer.default.createTransporter({
+      host: process.env.SMTP_HOST,
+      port: parseInt(process.env.SMTP_PORT || '587'),
+      secure: process.env.SMTP_SECURE === 'true',
+      auth: {
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASSWORD
+      }
+    });
+  } catch (error) {
+    console.error('Failed to initialize email transporter:', error);
+    return null;
+  }
 };
 
-const emailTransporter = createEmailTransporter();
+// Initialize transporter asynchronously
+(async () => {
+  emailTransporter = await createEmailTransporter();
+  if (emailTransporter) {
+    console.log('✓ Email service configured');
+  } else {
+    console.log('⚠ Email service not configured');
+  }
+})();
 
 // Health check
 app.get('/api/health', (req, res) => {
