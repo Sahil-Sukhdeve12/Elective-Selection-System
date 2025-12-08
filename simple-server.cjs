@@ -32,26 +32,33 @@ app.use((req, res, next) => {
   next();
 });
 
-// Connect to MongoDB
-mongoose.connect(process.env.MONGODB_URI).then(() => {
+// Connect to MongoDB with optimized settings for production
+mongoose.connect(process.env.MONGODB_URI, {
+  maxPoolSize: 50, // Allow up to 50 concurrent connections for high traffic
+  minPoolSize: 10, // Keep minimum 10 connections ready
+  serverSelectionTimeoutMS: 5000,
+  socketTimeoutMS: 45000,
+  connectTimeoutMS: 10000,
+}).then(() => {
   console.log('✅ Connected to MongoDB successfully');
+  console.log('📊 Connection pool: 10-50 connections (optimized for 500-600 users)');
 }).catch((error) => {
   console.error('❌ MongoDB connection error:', error);
 });
 
-// User schema
+// User schema with performance indexes for 500-600 students
 const userSchema = new mongoose.Schema({
   name: String,
-  email: String,
+  email: { type: String, required: true, unique: true, index: true }, // Fast login lookups
   password: String,
   studentId: String,
-  department: String,
-  semester: Number,
+  department: { type: String, index: true }, // Fast department filtering
+  semester: { type: Number, index: true }, // Fast semester filtering
   rollNo: String,
-  rollNumber: String,
+  rollNumber: { type: String, sparse: true, unique: true }, // Unique roll numbers
   mobile: String,
-  section: String,
-  role: { type: String, enum: ['admin', 'student'], default: 'student' },
+  section: { type: String, index: true }, // Fast section filtering
+  role: { type: String, enum: ['admin', 'student'], default: 'student', index: true },
   profile: {
     year: Number,
     cgpa: Number,
