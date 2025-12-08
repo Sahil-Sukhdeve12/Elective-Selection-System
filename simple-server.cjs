@@ -27,15 +27,23 @@ console.log(`🔑 MONGODB_URI: ${process.env.MONGODB_URI ? '✓ configured' : '�
 (async () => {
   try {
     console.log('📦 Loading server module...');
-    const { default: app } = await import('./server/server.js');
+    const serverModule = await import('./server/server.js');
+    const app = serverModule.default;
+    const connectDB = serverModule.connectDB;
+    
+    // Connect to database first
+    console.log('🔌 Connecting to database...');
+    await connectDB();
+    console.log('✅ Database connected');
     
     const PORT = process.env.PORT || 5000;
     
     app.listen(PORT, () => {
       console.log(`\n🚀 Server is running on port ${PORT}`);
       console.log(`📝 Environment: ${process.env.NODE_ENV || 'development'}`);
-      console.log(`🗄️  MongoDB: ${process.env.MONGODB_URI ? 'Connected' : 'Not configured'}`);
-      console.log(`🌐 API Base URL: ${process.env.VITE_API_BASE_URL || 'Not set'}\n`);
+      console.log(`🗄️  MongoDB: ${process.env.MONGODB_URI ? '✓ Connected' : '✗ Not configured'}`);
+      console.log(`🌐 API Base URL: ${process.env.VITE_API_BASE_URL || 'Not set'}`);
+      console.log(`🔐 CORS Origins: localhost:5173, localhost:3000, elective-selection-system.onrender.com\n`);
     });
   } catch (error) {
     console.error('❌ Failed to start server:');

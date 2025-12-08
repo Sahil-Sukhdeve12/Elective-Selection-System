@@ -4,7 +4,7 @@ services:
     env: node
     nodeVersion: 20.7.0
     plan: free
-    buildCommand: npm ci --include=dev && npm run build
+    buildCommand: cp config/env/.env.production .env.production && npm ci --include=dev && npm run build
     startCommand: node simple-server.cjs
     envVars:
       - key: NODE_ENV
@@ -14,4 +14,6 @@ services:
       - key: JWT_SECRET
         sync: false
       - key: VITE_API_BASE_URL
-        sync: false
+        value: https://elective-selection-system.onrender.com/api
+      - key: FRONTEND_URL
+        value: https://elective-selection-system.onrender.com

@@ -21,12 +21,30 @@ dotenv.config({ path: path.join(__dirname, '..', 'config', 'env', '.env'), quiet
 const app = express();
 
 // Middleware - CORS MUST be first
-// Configure CORS to allow requests from any origin
+// Configure CORS to allow requests from frontend
+const allowedOrigins = [
+  'http://localhost:5173',
+  'http://localhost:3000',
+  'http://localhost:5000',
+  'https://elective-selection-system.onrender.com',
+  'https://major-project-egs.onrender.com'
+];
+
 const corsOptions = {
-  origin: '*',
-  credentials: false,
+  origin: function (origin, callback) {
+    // Allow requests with no origin (mobile apps, Postman, etc.)
+    if (!origin) return callback(null, true);
+    
+    if (allowedOrigins.indexOf(origin) !== -1 || process.env.NODE_ENV === 'development') {
+      callback(null, true);
+    } else {
+      console.log('CORS blocked origin:', origin);
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
+  credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept'],
   optionsSuccessStatus: 200
 };
 
@@ -91,20 +109,28 @@ const connectDB = async () => {
   }
 };
 
-// Start server
+// Start server (only in development or when directly run)
 const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
   await connectDB();
   
-  app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
-  });
+  return app;
 };
 
-startServer().catch((error) => {
-  console.error('Failed to start server:', error);
-  process.exit(1);
-});
+// Only start server if this file is run directly (not imported)
+if (import.meta.url === `file://${process.argv[1]}`) {
+  startServer().then((app) => {
+    app.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`);
+      console.log(`Environment: ${process.env.NODE_ENV}`);
+    });
+  }).catch((error) => {
+    console.error('Failed to start server:', error);
+    process.exit(1);
+  });
+}
 
+// Export both the app and the connectDB function
 export default app;
+export { connectDB };

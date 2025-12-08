@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CORS Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .success {
+            background-color: #d4edda;
+            border-color: #c3e6cb;
+        }
+        .error {
+            background-color: #f8d7da;
+            border-color: #f5c6cb;
+        }
+        .loading {
+            background-color: #fff3cd;
+            border-color: #ffeaa7;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            cursor: pointer;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        pre {
+            background-color: #f4f4f4;
+            padding: 10px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>CORS & API Test</h1>
+    
+    <div class="test-section">
+        <h2>Configuration</h2>
+        <p><strong>API URL:</strong> <span id="api-url"></span></p>
+        <input type="text" id="custom-api-url" placeholder="Enter custom API URL" style="width: 100%; padding: 8px; margin: 10px 0;">
+        <button onclick="updateApiUrl()">Update API URL</button>
+    </div>
+
+    <div class="test-section">
+        <h2>Tests</h2>
+        <button onclick="testHealth()">Test Health Endpoint</button>
+        <button onclick="testLogin()">Test Login</button>
+        <button onclick="testCorsHeaders()">Check CORS Headers</button>
+    </div>
+
+    <div id="results"></div>
+
+    <script>
+        let API_BASE_URL = 'https://elective-selection-system.onrender.com/api';
+        
+        function updateDisplay() {
+            document.getElementById('api-url').textContent = API_BASE_URL;
+        }
+
+        function updateApiUrl() {
+            const customUrl = document.getElementById('custom-api-url').value.trim();
+            if (customUrl) {
+                API_BASE_URL = customUrl.replace(/\/api$/, '') + '/api';
+                updateDisplay();
+                addResult('info', 'API URL updated', `New URL: ${API_BASE_URL}`);
+            }
+        }
+
+        function addResult(type, title, content) {
+            const resultsDiv = document.getElementById('results');
+            const resultSection = document.createElement('div');
+            resultSection.className = `test-section ${type}`;
+            resultSection.innerHTML = `
+                <h3>${title}</h3>
+                <pre>${typeof content === 'object' ? JSON.stringify(content, null, 2) : content}</pre>
+                <small>Time: ${new Date().toLocaleTimeString()}</small>
+            `;
+            resultsDiv.insertBefore(resultSection, resultsDiv.firstChild);
+        }
+
+        async function testHealth() {
+            addResult('loading', 'Testing Health Endpoint', 'Sending request...');
+            try {
+                const response = await fetch(`${API_BASE_URL.replace('/api', '')}/api/health`, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    addResult('success', 'Health Check Passed', {
+                        status: response.status,
+                        statusText: response.statusText,
+                        data: data
+                    });
+                } else {
+                    addResult('error', 'Health Check Failed', {
+                        status: response.status,
+                        statusText: response.statusText,
+                        data: data
+                    });
+                }
+            } catch (error) {
+                addResult('error', 'Health Check Error', {
+                    message: error.message,
+                    error: error.toString()
+                });
+            }
+        }
+
+        async function testLogin() {
+            addResult('loading', 'Testing Login Endpoint', 'Sending request...');
+            try {
+                const response = await fetch(`${API_BASE_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        email: 'test@example.com',
+                        password: 'test123'
+                    })
+                });
+
+                const text = await response.text();
+                let data;
+                try {
+                    data = JSON.parse(text);
+                } catch {
+                    data = text;
+                }
+                
+                addResult(response.ok ? 'success' : 'error', 'Login Test', {
+                    status: response.status,
+                    statusText: response.statusText,
+                    data: data
+                });
+            } catch (error) {
+                addResult('error', 'Login Test Error', {
+                    message: error.message,
+                    error: error.toString()
+                });
+            }
+        }
+
+        async function testCorsHeaders() {
+            addResult('loading', 'Testing CORS Headers', 'Sending OPTIONS request...');
+            try {
+                const response = await fetch(`${API_BASE_URL}/auth/login`, {
+                    method: 'OPTIONS',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Origin': window.location.origin
+                    }
+                });
+
+                const headers = {};
+                response.headers.forEach((value, key) => {
+                    headers[key] = value;
+                });
+                
+                addResult('success', 'CORS Headers', {
+                    status: response.status,
+                    headers: headers,
+                    corsAllowed: headers['access-control-allow-origin'] ? 'Yes' : 'No'
+                });
+            } catch (error) {
+                addResult('error', 'CORS Test Error', {
+                    message: error.message,
+                    error: error.toString()
+                });
+            }
+        }
+
+        // Initialize
+        updateDisplay();
+    </script>
+</body>
+</html>
