@@ -21,7 +21,30 @@ dotenv.config({ path: path.join(__dirname, '..', 'config', 'env', '.env'), quiet
 const app = express();
 
 // Middleware
-app.use(cors());
+// Configure CORS to allow requests from frontend
+const corsOptions = {
+  origin: (origin, callback) => {
+    // Allow requests from FRONTEND_URL or from same origin
+    const allowedOrigins = [
+      process.env.FRONTEND_URL,
+      'https://elective-selection-system-w1ti.onrender.com',
+      'http://localhost:5173',
+      'http://localhost:3000',
+      undefined // for same-origin requests
+    ];
+    
+    if (allowedOrigins.includes(origin) || !origin) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+};
+
+app.use(cors(corsOptions));
 app.use(express.json({ limit: '10mb' })); // Increased limit for base64 images
 app.use(express.urlencoded({ extended: true }));
 
