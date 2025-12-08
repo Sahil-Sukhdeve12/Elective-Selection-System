@@ -1275,6 +1275,64 @@ app.post('/api/electives/select/:id', authenticateToken, async (req, res) => {
       return res.status(400).json({ error: 'You have already selected this elective for this semester' });
     }
 
+    // ELECTIVE LIMIT VALIDATION
+    // Get student's department and selections for this semester
+    const student = await User.findById(studentId);
+    if (!student) {
+      return res.status(404).json({ error: 'Student not found' });
+    }
+
+    const studentSelectionsThisSemester = await StudentElectiveSelection.find({
+      studentId,
+      semester: semester || elective.semester
+    });
+
+    // Check category-specific limit
+    const electiveCategories = Array.isArray(elective.category) ? elective.category : [elective.category];
+    
+    for (const category of electiveCategories) {
+      // Get configured limit for this category
+      const categoryLimit = await ElectiveLimit.findOne({
+        department: student.department,
+        semester: semester || elective.semester,
+        category: category,
+        isActive: true
+      });
+
+      const maxAllowed = categoryLimit ? categoryLimit.maxElectives : 1;
+
+      // Count how many electives from this category the student has already selected
+      const categorySelections = await StudentElectiveSelection.find({
+        studentId,
+        semester: semester || elective.semester,
+        category: category
+      });
+
+      if (categorySelections.length >= maxAllowed) {
+        return res.status(400).json({ 
+          error: `You have reached the maximum limit of ${maxAllowed} elective(s) for the ${category} category`,
+          category: category,
+          limit: maxAllowed
+        });
+      }
+    }
+
+    // Check total elective limit across all categories
+    const allCategoryLimits = await ElectiveLimit.find({
+      department: student.department,
+      semester: semester || elective.semester,
+      isActive: true
+    });
+
+    const totalMaxElectives = allCategoryLimits.reduce((sum, limit) => sum + limit.maxElectives, 0) || 3;
+
+    if (studentSelectionsThisSemester.length >= totalMaxElectives) {
+      return res.status(400).json({ 
+        error: `You have reached the maximum total limit of ${totalMaxElectives} electives for this semester`,
+        totalLimit: totalMaxElectives
+      });
+    }
+
     // Create student selection record
     const selection = new StudentElectiveSelection({
       studentId,
