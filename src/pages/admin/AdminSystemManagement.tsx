@@ -529,7 +529,10 @@ const AdminSystemManagement: React.FC = () => {
                           <div>
                             <h3 className="text-lg font-medium text-gray-900 dark:text-white">{category}</h3>
                             <p className="text-gray-600 dark:text-gray-400 text-sm">
-                              {tracks.filter(t => t.category === category).length} tracks
+                              {tracks.filter(t => 
+                                t.category === category || 
+                                (t.categories && t.categories.includes(category))
+                              ).length} tracks
                             </p>
                           </div>
                           <div className="flex gap-2">
