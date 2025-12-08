@@ -4,13 +4,13 @@ import { auth, isAdmin } from '../middleware/auth.js';
 
 const router = express.Router();
 
-// Get system configuration
-router.get('/', auth, async (req, res) => {
+// Get system configuration (no auth required for default values)
+router.get('/', async (req, res) => {
   try {
     // Find the main config (there should only be one)
     let config = await SystemConfig.findOne({ configId: 'main' });
     
-    // If no config exists, create default one
+    // If no config exists, return default one
     if (!config) {
       config = new SystemConfig({
         configId: 'main',
