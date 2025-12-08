@@ -300,8 +300,19 @@ const createEmailTransporter = async () => {
   emailTransporter = await createEmailTransporter();
   if (emailTransporter) {
     console.log('✓ Email service configured');
+    console.log('  SMTP Host:', process.env.SMTP_HOST);
+    console.log('  SMTP User:', process.env.SMTP_USER);
+    console.log('  SMTP Port:', process.env.SMTP_PORT);
+    // Test the connection
+    try {
+      await emailTransporter.verify();
+      console.log('✓ SMTP connection verified successfully');
+    } catch (error) {
+      console.error('✗ SMTP connection failed:', error.message);
+    }
   } else {
     console.log('⚠ Email service not configured');
+    console.log('  Missing env vars - SMTP_HOST:', !!process.env.SMTP_HOST, 'SMTP_USER:', !!process.env.SMTP_USER);
   }
 })();
 
@@ -554,10 +565,16 @@ app.post('/api/auth/forgot-password', async (req, res) => {
       };
 
       try {
-        await emailTransporter.sendMail(mailOptions);
-        
+        const info = await emailTransporter.sendMail(mailOptions);
+        console.log('✓ Password reset email sent successfully:', info.messageId);
       } catch (emailError) {
-        
+        console.error('✗ Failed to send password reset email:', emailError.message);
+        console.error('Email config:', {
+          host: process.env.SMTP_HOST,
+          port: process.env.SMTP_PORT,
+          user: process.env.SMTP_USER,
+          hasPassword: !!process.env.SMTP_PASSWORD
+        });
         return res.status(500).json({ 
           success: false, 
           message: 'Failed to send reset email. Please try again later.' 
