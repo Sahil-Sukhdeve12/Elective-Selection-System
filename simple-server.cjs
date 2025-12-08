@@ -279,8 +279,10 @@ const createEmailTransporter = async () => {
   }
 
   try {
-    const nodemailer = await import('nodemailer');
-    return nodemailer.default.createTransporter({
+    const nodemailerModule = await import('nodemailer');
+    // Handle both ESM default export and direct access
+    const nodemailer = nodemailerModule.default || nodemailerModule;
+    return nodemailer.createTransporter({
       host: process.env.SMTP_HOST,
       port: parseInt(process.env.SMTP_PORT || '587'),
       secure: process.env.SMTP_SECURE === 'true',
