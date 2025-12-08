@@ -4,7 +4,16 @@ services:
     env: node
     nodeVersion: 20.7.0
     plan: free
-    buildCommand: cp config/env/.env.production .env.production && npm ci --include=dev && npm run build
+    buildCommand: |
+      echo "📦 Starting build process..."
+      cp config/env/.env.production .env.production && \
+      echo "✅ Environment file copied" && \
+      npm ci --include=dev && \
+      echo "✅ Dependencies installed" && \
+      npm run build && \
+      echo "✅ Build completed" && \
+      ls -la dist/ && \
+      echo "📁 Build artifacts verified"
     startCommand: node simple-server.cjs
     envVars:
       - key: NODE_ENV

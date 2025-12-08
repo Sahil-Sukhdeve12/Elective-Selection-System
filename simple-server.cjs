@@ -43,7 +43,22 @@ console.log(`🔑 MONGODB_URI: ${process.env.MONGODB_URI ? '✓ configured' : '�
       console.log(`📝 Environment: ${process.env.NODE_ENV || 'development'}`);
       console.log(`🗄️  MongoDB: ${process.env.MONGODB_URI ? '✓ Connected' : '✗ Not configured'}`);
       console.log(`🌐 API Base URL: ${process.env.VITE_API_BASE_URL || 'Not set'}`);
-      console.log(`🔐 CORS Origins: localhost:5173, localhost:3000, elective-selection-system.onrender.com\n`);
+      console.log(`🔐 CORS Origins: localhost:5173, localhost:3000, elective-selection-system.onrender.com`);
+      
+      // Check if dist folder exists
+      const fs = require('fs');
+      const path = require('path');
+      const distPath = path.join(__dirname, 'dist');
+      if (fs.existsSync(distPath)) {
+        console.log(`📦 dist folder: ✓ Found at ${distPath}`);
+        const indexExists = fs.existsSync(path.join(distPath, 'index.html'));
+        const assetsExists = fs.existsSync(path.join(distPath, 'assets'));
+        console.log(`   - index.html: ${indexExists ? '✓' : '✗'}`);
+        console.log(`   - assets/: ${assetsExists ? '✓' : '✗'}`);
+      } else {
+        console.log(`📦 dist folder: ✗ NOT FOUND - Build may have failed!`);
+      }
+      console.log('');
     });
   } catch (error) {
     console.error('❌ Failed to start server:');

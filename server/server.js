@@ -2,6 +2,7 @@ import express from 'express';
 import mongoose from 'mongoose';
 import cors from 'cors';
 import path from 'path';
+import fs from 'fs';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 
@@ -55,7 +56,20 @@ app.use(express.urlencoded({ extended: true }));
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'OK', message: 'Server is running' });
+  const distPath = path.join(__dirname, '../dist');
+  const indexExists = fs.existsSync(path.join(distPath, 'index.html'));
+  const assetsExists = fs.existsSync(path.join(distPath, 'assets'));
+  
+  res.json({ 
+    status: 'OK', 
+    message: 'Server is running',
+    build: {
+      distFolder: fs.existsSync(distPath),
+      indexHtml: indexExists,
+      assetsFolder: assetsExists
+    },
+    environment: process.env.NODE_ENV || 'development'
+  });
 });
 
 // Routes
@@ -68,7 +82,27 @@ app.use('/api/notifications', notificationRoutes);
 
 // Serve static files from the React app build directory
 const distPath = path.join(__dirname, '../dist');
-app.use(express.static(distPath));
+
+// Add logging for debugging
+app.use((req, res, next) => {
+  if (!req.path.startsWith('/api')) {
+    console.log(`📁 Serving: ${req.method} ${req.path}`);
+  }
+  next();
+});
+
+// Serve static files with proper error handling
+app.use(express.static(distPath, {
+  maxAge: '1d',
+  etag: true,
+  lastModified: true,
+  setHeaders: (res, path) => {
+    // Don't cache index.html
+    if (path.endsWith('index.html')) {
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    }
+  }
+}));
 
 // Catch-all middleware: Serve React app for all non-API routes
 app.use((req, res, next) => {
@@ -81,17 +115,26 @@ app.use((req, res, next) => {
   const indexPath = path.join(distPath, 'index.html');
   res.sendFile(indexPath, (err) => {
     if (err) {
-      res.status(404).json({ error: 'Application not found' });
+      console.error('Error serving index.html:', err);
+      res.status(500).send('Error loading application');
     }
   });
 });
 
-// Error handling middleware
+// Error handling middleware (only for API routes)
 app.use((err, req, res, next) => {
-  res.status(500).json({ 
-    message: 'Something went wrong!',
-    error: process.env.NODE_ENV === 'development' ? err.message : 'Internal server error'
-  });
+  console.error('Error:', err);
+  
+  // Only send JSON for API requests
+  if (req.path.startsWith('/api')) {
+    res.status(err.status || 500).json({ 
+      message: 'Something went wrong!',
+      error: process.env.NODE_ENV === 'development' ? err.message : 'Internal server error'
+    });
+  } else {
+    // For non-API requests, send plain text
+    res.status(500).send('Internal Server Error');
+  }
 });
 
 // Database connection
