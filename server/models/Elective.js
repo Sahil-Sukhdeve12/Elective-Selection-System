@@ -8,7 +8,8 @@ const electiveSchema = new mongoose.Schema({
   },
   code: {
     type: String,
-    required: true,
+    required: false,
+    sparse: true,
     unique: true,
     uppercase: true
   },
