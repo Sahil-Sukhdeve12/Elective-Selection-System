@@ -800,7 +800,8 @@ const AdminElectives: React.FC = () => {
                     {tracks
                       .filter(track => 
                         track.department === formData.department && 
-                        track.category === formData.electiveCategory
+                        (track.category === formData.electiveCategory ||
+                         (track.categories && track.categories.includes(formData.electiveCategory)))
                       )
                       .map(track => (
                         <option key={track.id} value={track.name}>
@@ -811,7 +812,8 @@ const AdminElectives: React.FC = () => {
                   {formData.department && formData.electiveCategory && 
                    tracks.filter(track => 
                      track.department === formData.department && 
-                     track.category === formData.electiveCategory
+                     (track.category === formData.electiveCategory ||
+                      (track.categories && track.categories.includes(formData.electiveCategory)))
                    ).length === 0 && (
                     <p className="text-sm text-amber-600 mt-1">
                       No tracks available for {formData.electiveCategory} category in {formData.department} department. Please create tracks first.
