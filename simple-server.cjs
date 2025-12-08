@@ -280,19 +280,10 @@ const createEmailTransporter = async () => {
 
   try {
     const nodemailerModule = await import('nodemailer');
-    console.log('Nodemailer module keys:', Object.keys(nodemailerModule));
+    // Use createTransport (not createTransporter!)
+    const createTransport = nodemailerModule.createTransport || nodemailerModule.default;
     
-    // Try different ways to access createTransporter
-    const createTransporter = 
-      nodemailerModule.createTransporter ||
-      nodemailerModule.default?.createTransporter ||
-      (nodemailerModule.default?.default && nodemailerModule.default.default.createTransporter);
-    
-    if (!createTransporter) {
-      throw new Error('Could not find createTransporter function in nodemailer module');
-    }
-    
-    return createTransporter({
+    return createTransport({
       host: process.env.SMTP_HOST,
       port: parseInt(process.env.SMTP_PORT || '587'),
       secure: process.env.SMTP_SECURE === 'true',
