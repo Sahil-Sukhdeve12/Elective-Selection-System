@@ -1,7 +1,7 @@
 // API Base URL - Properly configured for all environments
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 
   (import.meta.env.MODE === 'production' 
-    ? 'https://elective-selection-system.onrender.com/api' 
+    ? 'https://elective-selection-system-w1ti.onrender.com/api' 
     : 'http://localhost:5000/api');
 console.log('🌐 API_BASE_URL configured as:', API_BASE_URL, 'Mode:', import.meta.env.MODE);
 
