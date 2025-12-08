@@ -35,6 +35,7 @@ const AdminSystemManagement: React.FC = () => {
     department: '',
     color: '#4F46E5',
     category: 'Departmental',
+    categories: [] as string[], // Multiple categories selection
     suggestedElectives: [] as string[],
     prerequisites: [] as string[],
     careerOutcomes: [] as string[],
@@ -110,6 +111,7 @@ const AdminSystemManagement: React.FC = () => {
       department: '',
       color: '#4F46E5',
       category: 'Departmental',
+      categories: [],
       suggestedElectives: [],
       prerequisites: [],
       careerOutcomes: [],
@@ -146,6 +148,7 @@ const AdminSystemManagement: React.FC = () => {
       department: track.department,
       color: track.color,
       category: track.category,
+      categories: track.categories || [track.category],
       suggestedElectives: track.suggestedElectives || [],
       prerequisites: track.prerequisites || [],
       careerOutcomes: track.careerOutcomes || [],
@@ -359,19 +362,36 @@ const AdminSystemManagement: React.FC = () => {
                         </select>
                       </div>
 
-                      <div>
+                      <div className="md:col-span-2">
                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                          Category
+                          Categories (Select multiple)
                         </label>
-                        <select
-                          value={trackForm.category}
-                          onChange={(e) => setTrackForm(prev => ({ ...prev, category: e.target.value as 'Departmental' | 'Open' | 'Humanities' }))}
-                          className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-600 dark:text-white"
-                        >
+                        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 p-4 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-600">
                           {categories.map(cat => (
-                            <option key={cat} value={cat}>{cat}</option>
+                            <label key={cat} className="flex items-center gap-2 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 p-2 rounded">
+                              <input
+                                type="checkbox"
+                                checked={trackForm.categories.includes(cat)}
+                                onChange={(e) => {
+                                  setTrackForm(prev => ({
+                                    ...prev,
+                                    categories: e.target.checked
+                                      ? [...prev.categories, cat]
+                                      : prev.categories.filter(c => c !== cat),
+                                    category: e.target.checked && prev.categories.length === 0 ? cat : prev.category
+                                  }));
+                                }}
+                                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                              />
+                              <span className="text-sm text-gray-700 dark:text-gray-300">{cat}</span>
+                            </label>
                           ))}
-                        </select>
+                        </div>
+                        {trackForm.categories.length > 0 && (
+                          <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
+                            Selected: {trackForm.categories.join(', ')}
+                          </p>
+                        )}
                       </div>
                     </div>
 

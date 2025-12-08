@@ -570,6 +570,7 @@ export interface Track {
   
   
   category: string;
+  categories?: string[]; // Multiple categories support
 }
 
 export interface StudentElective {
