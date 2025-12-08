@@ -2248,7 +2248,8 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         body: JSON.stringify({
           name: track.name,
           department: track.department,
-          category: track.category
+          category: track.category,
+          categories: track.categories || [track.category]
         })
       });
 
@@ -2262,6 +2263,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         name: data.track.name,
         department: data.track.department,
         category: data.track.category,
+        categories: data.track.categories || [data.track.category],
         color: track.color || '#3B82F6',
         suggestedElectives: [],
         prerequisites: [],
@@ -2290,7 +2292,8 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         body: JSON.stringify({
           name: updates.name,
           department: updates.department,
-          category: updates.category
+          category: updates.category,
+          categories: updates.categories || (updates.category ? [updates.category] : undefined)
         })
       });
 
@@ -2307,6 +2310,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
           name: data.track.name,
           department: data.track.department,
           category: data.track.category,
+          categories: data.track.categories || [data.track.category],
           description: data.track.description
         } : track
       );

@@ -140,6 +140,7 @@ const trackSchema = new mongoose.Schema({
   name: String,
   department: String,
   category: String,
+  categories: [String], // Array of categories for multiple selection
   credits: Number,
   createdAt: { type: Date, default: Date.now }
 });
@@ -1542,7 +1543,7 @@ app.post('/api/tracks', authenticateToken, async (req, res) => {
       return res.status(403).json({ error: 'Admin access required' });
     }
 
-    const { name, department, category, description, credits } = req.body;
+    const { name, department, category, categories, description, credits } = req.body;
     
     
 
@@ -1550,6 +1551,7 @@ app.post('/api/tracks', authenticateToken, async (req, res) => {
       name,
       department,
       category,
+      categories: categories || (category ? [category] : []),
       description,
       credits
     });
