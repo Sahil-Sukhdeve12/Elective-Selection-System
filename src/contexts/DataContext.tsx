@@ -671,6 +671,7 @@ interface DataContextType {
   removeTrack: (id: string) => Promise<boolean>;
   getAvailableCategories: () => string[];
   addCategory: (category: string) => Promise<boolean>;
+  updateCategory: (oldCategory: string, newCategory: string) => Promise<boolean>;
   removeCategory: (category: string) => Promise<boolean>;
   // Alert system functions
   createAlert: (alert: Omit<AlertNotification, 'id' | 'createdAt'>) => void;
@@ -2400,6 +2401,54 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const updateCategory = async (oldCategory: string, newCategory: string): Promise<boolean> => {
+    if (!newCategory.trim() || oldCategory === newCategory) {
+      return false;
+    }
+
+    // Check if new category name already exists
+    if (adminCategories.includes(newCategory)) {
+      return false;
+    }
+
+    const updatedCategories = adminCategories.map(c => c === oldCategory ? newCategory : c);
+    
+    try {
+      // Save to database via API
+      const token = localStorage.getItem('authToken');
+      const response = await fetch(`${getApiBaseUrl()}/system-config`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          electiveCategories: updatedCategories
+        })
+      });
+
+      if (response.ok) {
+        console.log('✅ Category updated in database:', oldCategory, '->', newCategory);
+        setAdminCategories(updatedCategories);
+        localStorage.setItem('adminCategories', JSON.stringify(updatedCategories));
+        
+        // Update tracks that use this category
+        const updatedTracks = tracks.map(t => 
+          t.category === oldCategory ? { ...t, category: newCategory } : t
+        );
+        setTracks(updatedTracks);
+        
+        return true;
+      } else {
+        console.error('❌ Failed to update category in database');
+        return false;
+      }
+    } catch (error) {
+      console.error('Error updating category:', error);
+      return false;
+    }
+  };
+
   const removeCategory = async (category: string): Promise<boolean> => {
     // Check if any tracks or electives are using this category
     const categoryInUse = tracks.some(t => t.category === category) || 
@@ -3295,6 +3344,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       removeTrack,
       getAvailableCategories,
       addCategory,
+      updateCategory,
       removeCategory,
       // Alert system functions
       createAlert,

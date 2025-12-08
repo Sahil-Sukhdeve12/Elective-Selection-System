@@ -19,12 +19,15 @@ const AdminSystemManagement: React.FC = () => {
     addSemester,
     removeSemester,
     addCategory,
+    updateCategory,
     removeCategory
   } = useData();
 
   const [activeTab, setActiveTab] = useState<'tracks' | 'categories' | 'departments' | 'sections' | 'semesters' | 'elective-limits'>('tracks');
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingItem, setEditingItem] = useState<string | null>(null);
+  const [editingCategory, setEditingCategory] = useState<string | null>(null);
+  const [editedCategoryName, setEditedCategoryName] = useState('');
 
   // Track form state
   const [trackForm, setTrackForm] = useState({
@@ -190,6 +193,40 @@ const AdminSystemManagement: React.FC = () => {
       alert('Semester already exists!');
     }
   };
+
+  const handleUpdateCategory = useCallback(async (oldCategory: string) => {
+    const categoryName = editedCategoryName.trim();
+    
+    if (!categoryName) {
+      alert('Please enter a category name.');
+      return;
+    }
+    
+    if (categoryName.length < 2) {
+      alert('Category name must be at least 2 characters long.');
+      return;
+    }
+
+    if (categoryName === oldCategory) {
+      setEditingCategory(null);
+      setEditedCategoryName('');
+      return;
+    }
+    
+    try {
+      const success = await updateCategory(oldCategory, categoryName);
+      if (success) {
+        setEditingCategory(null);
+        setEditedCategoryName('');
+        alert(`Category "${oldCategory}" updated to "${categoryName}" successfully!`);
+      } else {
+        alert(`Failed to update category. Category "${categoryName}" may already exist.`);
+      }
+    } catch (error) {
+      console.error('Error updating category:', error);
+      alert('An error occurred while updating the category. Please try again.');
+    }
+  }, [editedCategoryName, updateCategory]);
 
   const handleAddCategory = useCallback(async () => {
     const categoryName = newCategory.trim();
@@ -431,29 +468,80 @@ const AdminSystemManagement: React.FC = () => {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   {categories.map((category) => (
                     <div key={category} className="border border-gray-200 dark:border-gray-600 rounded-lg p-4">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <h3 className="text-lg font-medium text-gray-900 dark:text-white">{category}</h3>
-                          <p className="text-gray-600 dark:text-gray-400 text-sm">
-                            {tracks.filter(t => t.category === category).length} tracks
-                          </p>
-                        </div>
-                        <button
-                          onClick={async () => {
-                            if (window.confirm(`Are you sure you want to remove the ${category} category?`)) {
-                              const success = await removeCategory(category);
-                              if (success) {
-                                alert(`Category "${category}" removed successfully!`);
-                              } else {
-                                alert('Cannot remove category that is currently in use.');
+                      {editingCategory === category ? (
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={editedCategoryName}
+                            onChange={(e) => setEditedCategoryName(e.target.value)}
+                            onKeyPress={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                handleUpdateCategory(category);
+                              } else if (e.key === 'Escape') {
+                                setEditingCategory(null);
+                                setEditedCategoryName('');
                               }
-                            }
-                          }}
-                          className="p-2 text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
+                            }}
+                            className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-600 dark:text-white"
+                            autoFocus
+                          />
+                          <button
+                            onClick={() => handleUpdateCategory(category)}
+                            className="p-2 text-green-600 hover:text-green-800 dark:text-green-400 dark:hover:text-green-300"
+                            title="Save"
+                          >
+                            <Save className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => {
+                              setEditingCategory(null);
+                              setEditedCategoryName('');
+                            }}
+                            className="p-2 text-gray-600 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-300"
+                            title="Cancel"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <h3 className="text-lg font-medium text-gray-900 dark:text-white">{category}</h3>
+                            <p className="text-gray-600 dark:text-gray-400 text-sm">
+                              {tracks.filter(t => t.category === category).length} tracks
+                            </p>
+                          </div>
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => {
+                                setEditingCategory(category);
+                                setEditedCategoryName(category);
+                              }}
+                              className="p-2 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+                              title="Edit category"
+                            >
+                              <Edit2 className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={async () => {
+                                if (window.confirm(`Are you sure you want to remove the ${category} category?`)) {
+                                  const success = await removeCategory(category);
+                                  if (success) {
+                                    alert(`Category "${category}" removed successfully!`);
+                                  } else {
+                                    alert('Cannot remove category that is currently in use.');
+                                  }
+                                }
+                              }}
+                              className="p-2 text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
+                              title="Delete category"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
