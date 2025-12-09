@@ -2012,7 +2012,10 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const getTracksByCategory = (category: string): Track[] => {
-    return tracks.filter(t => t.category === category);
+    return tracks.filter(t => 
+      t.category === category || 
+      (t.categories && t.categories.includes(category))
+    );
   };
 
   const getElectivesByCategory = (category: 'Humanities' | 'Departmental' | 'Open Elective'): Elective[] => {
