@@ -21,7 +21,7 @@
  * @version 1.0.0
  */
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { systemConfigApi, syllabusApi, type SyllabusData } from '../services/api';
 
 // API Base URL helper
