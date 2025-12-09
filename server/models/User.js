@@ -97,4 +97,16 @@ userSchema.methods.toJSON = function() {
   return user;
 };
 
+// Create compound unique index for rollNumber per department and section
+userSchema.index(
+  { rollNumber: 1, department: 1, section: 1 }, 
+  { 
+    unique: true, 
+    partialFilterExpression: { 
+      role: 'student', 
+      rollNumber: { $exists: true, $type: 'string' } 
+    } 
+  }
+);
+
 export default mongoose.model('User', userSchema);
