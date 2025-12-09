@@ -17,7 +17,7 @@ const userSchema = new mongoose.Schema({
     type: String,
     required: true
   },
-  registrationNumber: {
+  rollNumber: {
     type: String,
     required: function() { return this.role === 'student'; },
     unique: true,
@@ -82,6 +82,6 @@ userSchema.methods.toJSON = function() {
   return user;
 };
 
-// registrationNumber has unique constraint defined in schema
+// rollNumber has unique constraint defined in schema
 
 export default mongoose.model('User', userSchema);

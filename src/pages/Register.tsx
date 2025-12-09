@@ -320,7 +320,7 @@ const Register: React.FC = () => {
                     value={formData.registrationNumber}
                     onChange={handleChange}
                     className="pl-10 appearance-none relative block w-full px-3 py-3 border border-gray-300 dark:border-gray-600 placeholder-gray-500 dark:placeholder-gray-400 text-gray-900 dark:text-white bg-white dark:bg-gray-700 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                    placeholder="e.g., 120"
+                    placeholder="e.g., 2223CRPFTAIE120"
                   />
                 </div>
               </div>

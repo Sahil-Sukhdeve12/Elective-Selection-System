@@ -56,19 +56,19 @@ router.post('/init-admin', async (req, res) => {
 // Register user
 router.post('/register', async (req, res) => {
   try {
-    const { name, email, password, role, department, semester, rollNumber, rollNo, section, mobile, registrationNumber, enrollmentNumber } = req.body;
+    const { name, email, password, role, department, semester, rollNumber, rollNo, section, mobile, registrationNumber } = req.body;
 
-    // Use registrationNumber if provided, otherwise fallback to enrollmentNumber, rollNumber, or rollNo for backward compatibility
-    const finalRegistrationNumber = registrationNumber || enrollmentNumber || rollNumber || rollNo;
+    // Use rollNumber if provided, otherwise fallback to rollNo or registrationNumber for backward compatibility
+    const finalRollNumber = rollNumber || rollNo || registrationNumber;
 
     // Validate required fields
     if (!name || !email || !password) {
       return res.status(400).json({ message: 'Name, email, and password are required' });
     }
 
-    if (role === 'student' && (!finalRegistrationNumber || !department || !semester)) {
+    if (role === 'student' && (!finalRollNumber || !department || !semester)) {
       return res.status(400).json({ 
-        message: 'Registration number, department, and semester are required for students' 
+        message: 'Roll number, department, and semester are required for students' 
       });
     }
 
@@ -78,14 +78,14 @@ router.post('/register', async (req, res) => {
       return res.status(400).json({ message: 'Email or registration number already exists' });
     }
 
-    // Check if registration number already exists (globally unique)
-    if (role === 'student' && finalRegistrationNumber) {
-      const existingRegistration = await User.findOne({ 
-        registrationNumber: finalRegistrationNumber
+    // Check if roll number already exists (globally unique)
+    if (role === 'student' && finalRollNumber) {
+      const existingRollNumber = await User.findOne({ 
+        rollNumber: finalRollNumber
       });
-      if (existingRegistration) {
+      if (existingRollNumber) {
         return res.status(400).json({ 
-          message: `Registration number ${finalRegistrationNumber} already exists` 
+          message: `Roll number ${finalRollNumber} already exists` 
         });
       }
     }

@@ -12,7 +12,7 @@ const StudentProfile: React.FC = () => {
   const [formData, setFormData] = useState({
     name: user?.name || '',
     email: user?.email || '',
-    registrationNumber: user?.registrationNumber || '',
+    rollNumber: user?.rollNumber || '',
     mobile: user?.mobile || '',
     department: user?.department || '',
     semester: user?.semester || 5,
@@ -99,7 +99,7 @@ const StudentProfile: React.FC = () => {
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-600">Registration Number:</span>
-                <span className="font-medium text-gray-900">{user.registrationNumber}</span>
+                <span className="font-medium text-gray-900">{user.rollNumber}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-600">Department:</span>
@@ -167,11 +167,11 @@ const StudentProfile: React.FC = () => {
                   <div className="relative">
                     <CreditCard className="absolute left-3 top-3 h-5 w-5 text-gray-400" />
                     <input
-                      id="registrationNumber"
-                      name="registrationNumber"
+                      id="rollNumber"
+                      name="rollNumber"
                       type="text"
                       disabled
-                      value={formData.registrationNumber}
+                      value={formData.rollNumber}
                       onChange={handleChange}
                       className="pl-10 block w-full px-3 py-3 border border-gray-300 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
                       placeholder="e.g., 120"
