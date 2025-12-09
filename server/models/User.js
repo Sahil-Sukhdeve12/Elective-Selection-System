@@ -20,7 +20,6 @@ const userSchema = new mongoose.Schema({
   rollNumber: {
     type: String,
     required: function() { return this.role === 'student'; },
-    unique: true,
     sparse: true // Allow multiple null values for admin users
   },
   rollNo: { // Alternative field name for rollNumber
@@ -78,6 +77,18 @@ userSchema.pre('save', function(next) {
   this.updatedAt = Date.now();
   next();
 });
+
+// Compound unique index: Roll number should be unique per department and section
+userSchema.index(
+  { rollNumber: 1, department: 1, section: 1 },
+  { 
+    unique: true,
+    partialFilterExpression: { 
+      role: 'student',
+      rollNumber: { $exists: true, $type: 'string' }
+    }
+  }
+);
 
 // Remove password from JSON output
 userSchema.methods.toJSON = function() {
