@@ -122,7 +122,7 @@ const AdminStudents: React.FC = () => {
     
     const filtered = allStudents.filter(student => {
       const matchesSearch = student.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                           student.rollNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                           student.registrationNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
                            student.email.toLowerCase().includes(searchTerm.toLowerCase());
       
       const matchesDepartment = !departmentFilter || student.department === departmentFilter;

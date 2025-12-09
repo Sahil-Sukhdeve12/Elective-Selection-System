@@ -14,8 +14,7 @@ export interface User {
   department?: string;
   semester?: number;
   section?: string;
-  rollNo?: string;
-  rollNumber?: string;
+  registrationNumber?: string;
   mobile?: string;
   isNewUser?: boolean;
   preferences?: {

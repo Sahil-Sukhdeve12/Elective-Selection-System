@@ -17,14 +17,11 @@ const userSchema = new mongoose.Schema({
     type: String,
     required: true
   },
-  rollNumber: {
+  registrationNumber: {
     type: String,
     required: function() { return this.role === 'student'; },
+    unique: true,
     sparse: true // Allow multiple null values for admin users
-  },
-  rollNo: { // Alternative field name for rollNumber
-    type: String,
-    sparse: true
   },
   mobile: {
     type: String,
@@ -97,16 +94,6 @@ userSchema.methods.toJSON = function() {
   return user;
 };
 
-// Create compound unique index for rollNumber per department, semester, and section
-userSchema.index(
-  { rollNumber: 1, department: 1, semester: 1, section: 1 }, 
-  { 
-    unique: true, 
-    partialFilterExpression: { 
-      role: 'student', 
-      rollNumber: { $exists: true, $type: 'string' } 
-    } 
-  }
-);
+// registrationNumber has unique constraint defined in schema
 
 export default mongoose.model('User', userSchema);

@@ -130,7 +130,7 @@ const Register: React.FC = () => {
         addNotification({
           type: 'error',
           title: 'Registration failed',
-          message: 'Email or class roll number already exists.'
+          message: 'Email or registration number already exists.'
         });
       }
     } catch (error: any) {

@@ -56,19 +56,19 @@ router.post('/init-admin', async (req, res) => {
 // Register user
 router.post('/register', async (req, res) => {
   try {
-    const { name, email, password, role, department, semester, rollNumber, rollNo, section, mobile, registrationNumber } = req.body;
+    const { name, email, password, role, department, semester, rollNumber, rollNo, section, mobile, registrationNumber, enrollmentNumber } = req.body;
 
-    // Use rollNumber if provided, otherwise fallback to rollNo or registrationNumber
-    const finalRollNumber = rollNumber || rollNo || registrationNumber;
+    // Use registrationNumber if provided, otherwise fallback to enrollmentNumber, rollNumber, or rollNo for backward compatibility
+    const finalRegistrationNumber = registrationNumber || enrollmentNumber || rollNumber || rollNo;
 
     // Validate required fields
     if (!name || !email || !password) {
       return res.status(400).json({ message: 'Name, email, and password are required' });
     }
 
-    if (role === 'student' && (!finalRollNumber || !department || !semester)) {
+    if (role === 'student' && (!finalRegistrationNumber || !department || !semester)) {
       return res.status(400).json({ 
-        message: 'Roll number, department, and semester are required for students' 
+        message: 'Registration number, department, and semester are required for students' 
       });
     }
 
@@ -78,17 +78,14 @@ router.post('/register', async (req, res) => {
       return res.status(400).json({ message: 'Email or registration number already exists' });
     }
 
-    // Check if roll number already exists for students (per department, semester, and section)
-    if (role === 'student' && finalRollNumber) {
-      const existingRollNumber = await User.findOne({ 
-        rollNumber: finalRollNumber,
-        department: department,
-        semester: semester,
-        section: section
+    // Check if registration number already exists (globally unique)
+    if (role === 'student' && finalRegistrationNumber) {
+      const existingRegistration = await User.findOne({ 
+        registrationNumber: finalRegistrationNumber
       });
-      if (existingRollNumber) {
+      if (existingRegistration) {
         return res.status(400).json({ 
-          message: `Class roll number ${finalRollNumber} already exists in ${department} - Semester ${semester} - Section ${section}` 
+          message: `Registration number ${finalRegistrationNumber} already exists` 
         });
       }
     }
@@ -130,7 +127,7 @@ router.post('/register', async (req, res) => {
         semester: user.semester,
         section: user.section,
         mobile: user.mobile,
-        rollNumber: user.rollNumber,
+        enrollmentNumber: user.enrollmentNumber,
         isNewUser: user.isNewUser
       }
     });

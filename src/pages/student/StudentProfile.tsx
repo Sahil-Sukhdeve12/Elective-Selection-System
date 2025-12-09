@@ -12,8 +12,7 @@ const StudentProfile: React.FC = () => {
   const [formData, setFormData] = useState({
     name: user?.name || '',
     email: user?.email || '',
-    rollNo: user?.rollNo || '',
-    rollNumber: user?.rollNumber || '',
+    registrationNumber: user?.registrationNumber || '',
     mobile: user?.mobile || '',
     department: user?.department || '',
     semester: user?.semester || 5,
@@ -86,7 +85,7 @@ const StudentProfile: React.FC = () => {
                 <User className="w-12 h-12 text-white" />
               </div>
               <h3 className="text-lg font-semibold text-gray-900">{user.name}</h3>
-              <p className="text-gray-600">{user.rollNo}</p>
+              <p className="text-gray-600">{user.registrationNumber}</p>
               <p className="text-sm text-gray-500 mt-1">{user.email}</p>
             </div>
           </div>
@@ -99,8 +98,8 @@ const StudentProfile: React.FC = () => {
                 <span className="font-medium text-gray-900 capitalize">{user.role}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-600">Class Roll No:</span>
-                <span className="font-medium text-gray-900">{user.rollNumber}</span>
+                <span className="text-gray-600">Registration Number:</span>
+                <span className="font-medium text-gray-900">{user.registrationNumber}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-600">Department:</span>
@@ -162,17 +161,17 @@ const StudentProfile: React.FC = () => {
                 </div>
 
                 <div>
-                  <label htmlFor="rollNumber" className="block text-sm font-medium text-gray-700 mb-1">
-                    Class Roll No
+                  <label htmlFor="registrationNumber" className="block text-sm font-medium text-gray-700 mb-1">
+                    Registration Number
                   </label>
                   <div className="relative">
                     <CreditCard className="absolute left-3 top-3 h-5 w-5 text-gray-400" />
                     <input
-                      id="rollNumber"
-                      name="rollNumber"
+                      id="registrationNumber"
+                      name="registrationNumber"
                       type="text"
-                      required
-                      value={formData.rollNumber}
+                      disabled
+                      value={formData.registrationNumber}
                       onChange={handleChange}
                       className="pl-10 block w-full px-3 py-3 border border-gray-300 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
                       placeholder="e.g., 120"

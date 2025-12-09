@@ -99,7 +99,7 @@ router.get('/all-selections', auth, isAdmin, async (req, res) => {
     // Get all selections across all students
     const selections = await StudentElective.find({})
       .populate('elective', 'name code credits track category electiveCategory semester')
-      .populate('student', 'name email rollNumber department semester section')
+      .populate('student', 'name email registrationNumber department semester section')
       .sort({ student: 1, semester: 1, selectedAt: 1 });
     if (selections.length > 0) {
 
