@@ -45,16 +45,16 @@ async function fixRollNumberIndex() {
     }
 
     // Create the new compound unique index
-    console.log('\n🔨 Creating new compound unique index (rollNumber + department + section)...');
+    console.log('\n🔨 Creating new compound unique index (rollNumber + department + semester + section)...');
     await usersCollection.createIndex(
-      { rollNumber: 1, department: 1, section: 1 },
+      { rollNumber: 1, department: 1, semester: 1, section: 1 },
       {
         unique: true,
         partialFilterExpression: {
           role: 'student',
           rollNumber: { $exists: true, $type: 'string' }
         },
-        name: 'rollNumber_department_section_unique'
+        name: 'rollNumber_department_semester_section_unique'
       }
     );
     console.log('✅ Created compound unique index');
@@ -67,7 +67,7 @@ async function fixRollNumberIndex() {
     });
 
     console.log('\n✅ Migration completed successfully!');
-    console.log('📝 Students can now have the same roll number in different sections');
+    console.log('📝 Students can now have the same roll number in different semesters and sections');
     
   } catch (error) {
     console.error('❌ Migration failed:', error);
