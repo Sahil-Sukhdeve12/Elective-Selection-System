@@ -444,7 +444,9 @@ const AdminSyllabus: React.FC = () => {
               {allSyllabi
                 .filter(s => s.electiveId !== 'COMPLETE_SYLLABUS')
                 .map(syllabus => {
-                const elective = electives.find(e => e.id === syllabus.electiveId);
+                // Try to find elective by ID first, then by name as fallback
+                const elective = electives.find(e => e.id === syllabus.electiveId) || 
+                                electives.find(e => e.name === syllabus.electiveId);
                 return (
                   <div key={syllabus.id} className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
                     <div className="flex items-start justify-between">

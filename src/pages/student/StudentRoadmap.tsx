@@ -207,7 +207,9 @@ const StudentRoadmap: React.FC = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {electiveSyllabi.map(syllabus => {
-                const elective = electives.find(e => e.id === syllabus.electiveId);
+                // Try to find elective by ID first, then by name as fallback
+                const elective = electives.find(e => e.id === syllabus.electiveId) || 
+                                electives.find(e => e.name === syllabus.electiveId);
                 return (
                   <div 
                     key={syllabus.id} 
