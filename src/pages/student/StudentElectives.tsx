@@ -341,7 +341,9 @@ const StudentElectives: React.FC = () => {
                         }`}
                       >
                         {!canSelectMore ? 'Limit Reached' : 
-                         !availability.available ? 'Not Available' : 
+                         !availability.available ? (availability.reason === 'Maximum enrollment reached' ? 'Enrollment Full' : 
+                                                     availability.reason === 'Enrollment closed' ? 'Enrollment Closed' : 
+                                                     'Not Available') : 
                          'Select Elective'}
                       </button>
                     )}
