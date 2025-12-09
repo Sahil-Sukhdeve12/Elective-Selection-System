@@ -3038,6 +3038,11 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const elective = electives.find(e => e.id === electiveId);
     if (!elective) return { available: false, reason: 'Elective not found' };
 
+    // Check if maxEnrollment is 0 (closed for enrollment)
+    if (elective.maxEnrollment === 0) {
+      return { available: false, reason: 'Enrollment closed' };
+    }
+
     const currentEnrollment = getElectiveEnrollmentCount(electiveId);
     
     if (elective.maxEnrollment && currentEnrollment >= elective.maxEnrollment) {

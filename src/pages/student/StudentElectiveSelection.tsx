@@ -743,10 +743,12 @@ const StudentElectiveSelection: React.FC = () => {
                         categorySelected || 
                         !availability.available || 
                         !selectionOpen ||
+                        elective.maxEnrollment === 0 ||
                         !!(elective.maxEnrollment && (elective.enrolledStudents || 0) >= elective.maxEnrollment)
                       }
                       className={`px-4 py-2 rounded-lg font-medium transition-colors ${
                         alreadySelected || categorySelected || !availability.available || !selectionOpen || 
+                        elective.maxEnrollment === 0 ||
                         (elective.maxEnrollment && (elective.enrolledStudents || 0) >= elective.maxEnrollment)
                           ? 'bg-gray-300 dark:bg-gray-600 text-gray-500 dark:text-gray-400 cursor-not-allowed'
                           : 'bg-blue-600 hover:bg-blue-700 text-white'
@@ -756,6 +758,7 @@ const StudentElectiveSelection: React.FC = () => {
                        categorySelected ? 'Category Selected' :
                        !availability.available ? 'Not Available' :
                        !selectionOpen ? 'Registration Closed' :
+                       elective.maxEnrollment === 0 ? 'Enrollment Closed' :
                        (elective.maxEnrollment && (elective.enrolledStudents || 0) >= elective.maxEnrollment) ? 'Enrollment Full' :
                        'Select Elective'}
                     </button>
