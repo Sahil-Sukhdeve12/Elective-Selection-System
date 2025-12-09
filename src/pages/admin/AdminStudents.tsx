@@ -455,7 +455,7 @@ const AdminStudents: React.FC = () => {
       const studentTracks = [...new Set(studentElectivesData.map(se => se.track))].join('; ');
       
       return {
-        'Roll No': student.rollNumber,
+        'Registration No': student.registrationNumber,
         'Name': student.name,
         'Email': student.email,
         'Department': student.department,
@@ -764,7 +764,7 @@ const AdminStudents: React.FC = () => {
                   </div>
                   <div>
                     <h3 className="font-semibold text-gray-900">{student.name}</h3>
-                    <p className="text-sm text-gray-600">{student.rollNumber}</p>
+                    <p className="text-sm text-gray-600">{student.registrationNumber}</p>
                   </div>
                 </div>
                 <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full">

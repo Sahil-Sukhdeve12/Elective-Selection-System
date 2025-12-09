@@ -466,7 +466,7 @@ const fetchFeedbackResponses = async () => {
 export interface Student {
   id: string;
   name: string;
-  rollNumber: string;
+  registrationNumber: string;
   email: string;
   department: string;
   yearOfStudy: number;
@@ -576,7 +576,7 @@ export interface Track {
 export interface StudentElective {
   id: string;
   studentId: string;
-  rollNumber?: string;
+  registrationNumber?: string;
   studentName?: string;
   electiveId: string;
   elective?: Elective;
@@ -1372,7 +1372,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
             return {
               id: user._id || user.id,
               name: user.name,
-              rollNumber: user.rollNumber || user.rollNo,
+              registrationNumber: user.registrationNumber || user.rollNumber || user.rollNo,
               email: user.email,
               department: user.department,
               yearOfStudy: Math.ceil((user.semester || 1) / 2),
@@ -2535,7 +2535,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const studentElectiveData = studentElectives.map(se => {
         const elective = electives.find(e => e.id === se.electiveId);
         return {
-          'Roll Number': se.rollNumber || 'Not Available',
+          'Registration Number': se.registrationNumber || 'Not Available',
           'Student ID': se.studentId,
           'Student Name': se.studentName || 'Unknown',
           'Elective Name': elective?.name || 'Unknown',
@@ -2584,7 +2584,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const studentTableData = studentElectives.map(se => {
           const elective = electives.find(e => e.id === se.electiveId);
           return [
-            se.rollNumber || 'N/A',
+            se.registrationNumber || 'N/A',
             se.studentId,
             se.studentName || 'Unknown',
             elective?.name || 'Unknown',
@@ -2642,7 +2642,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       case 'students':
         csvContent = 'ID,Name,Roll Number,Email,Department,Semester,Year of Study\n';
         csvContent += students.map(s => 
-          `${s.id},"${s.name}","${s.rollNumber}","${s.email}","${s.department}",${s.semester},${s.yearOfStudy}`
+          `${s.id},"${s.name}","${s.registrationNumber}","${s.email}","${s.department}",${s.semester},${s.yearOfStudy}`
         ).join('\n');
         filename = `students_${new Date().toISOString().split('T')[0]}.csv`;
         break;
@@ -2660,7 +2660,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         csvContent += studentElectives.map(se => {
           const student = students.find(s => s.id === se.studentId);
           const elective = electives.find(e => e.id === se.electiveId);
-          return `${se.studentId},"${student?.name || 'Unknown'}","${student?.rollNumber || 'Unknown'}",${se.electiveId},"${elective?.name || 'Unknown'}",${se.semester},${elective?.credits || 0}`;
+          return `${se.studentId},"${student?.name || 'Unknown'}","${student?.registrationNumber || 'Unknown'}",${se.electiveId},"${elective?.name || 'Unknown'}",${se.semester},${elective?.credits || 0}`;
         }).join('\n');
         filename = `student_electives_${new Date().toISOString().split('T')[0]}.csv`;
         break;
@@ -2685,7 +2685,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         txtContent += '===============\n\n';
         students.forEach(s => {
           txtContent += `Name: ${s.name}\n`;
-          txtContent += `Roll Number: ${s.rollNumber}\n`;
+          txtContent += `Registration Number: ${s.registrationNumber}\n`;
           txtContent += `Email: ${s.email}\n`;
           txtContent += `Department: ${s.department}\n`;
           txtContent += `Semester: ${s.semester}\n`;
@@ -2718,7 +2718,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         studentElectives.forEach(se => {
           const student = students.find(s => s.id === se.studentId);
           const elective = electives.find(e => e.id === se.electiveId);
-          txtContent += `Student: ${student?.name || 'Unknown'} (${student?.rollNumber || 'Unknown'})\n`;
+          txtContent += `Student: ${student?.name || 'Unknown'} (${student?.registrationNumber || 'Unknown'})\n`;
           txtContent += `Elective: ${elective?.name || 'Unknown'} (${elective?.code || 'Unknown'})\n`;
           txtContent += `Semester: ${se.semester}\n`;
           txtContent += `Credits: ${elective?.credits || 0}\n`;
@@ -3197,7 +3197,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
             return {
               id: user._id || user.id,
               name: user.name,
-              rollNumber: user.rollNumber || user.rollNo,
+              registrationNumber: user.registrationNumber || user.rollNumber || user.rollNo,
               email: user.email,
               department: user.department,
               semester: user.semester,
