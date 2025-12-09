@@ -3279,7 +3279,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   /**
    * Get elective limit for specific department, semester, and category
    */
-  const getElectiveLimit = async (department: string, semester: number, category: string): Promise<number> => {
+  const getElectiveLimit = useCallback(async (department: string, semester: number, category: string): Promise<number> => {
     try {
       const token = localStorage.getItem('authToken');
       if (!token) return 1; // Default to 1 if not authenticated
@@ -3302,7 +3302,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.error('Error fetching elective limit:', error);
       return 1; // Default to 1 on error
     }
-  };
+  }, []);
 
   return (
     <DataContext.Provider value={{

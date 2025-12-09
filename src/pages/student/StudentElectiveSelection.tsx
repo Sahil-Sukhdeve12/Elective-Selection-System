@@ -106,7 +106,7 @@ const StudentElectiveSelection: React.FC = () => {
     };
     
     fetchLimits();
-  }, [user, availableCategories, electiveSelectionSemester, getElectiveLimit]);
+  }, [user, availableCategories, electiveSelectionSemester]);
 
   if (!user) return null;
 
