@@ -298,11 +298,10 @@ const AdminStudents: React.FC = () => {
           // Filter by specific track
           return studentElectivesData.some(se => se.track === reportFilters.track);
         } else if (reportFilters.category) {
-          // Filter by electiveCategory from the adminCategories system
-          return studentElectivesData.some(se => {
-            const elective = electives.find(e => e.id === se.electiveId);
-            return elective && elective.electiveCategory === reportFilters.category;
-          });
+          // Filter by track category (PE1, PE2, VSEC, etc.)
+          const categoryTracks = getTracksByCategory(reportFilters.category);
+          const categoryTrackNames = categoryTracks.map(t => t.name);
+          return studentElectivesData.some(se => categoryTrackNames.includes(se.track));
         }
         
         return true;
@@ -336,14 +335,15 @@ const AdminStudents: React.FC = () => {
       } else if (reportFilters.track) {
         studentElectivesData = studentElectivesData.filter(se => se.track === reportFilters.track);
       } else if (reportFilters.category) {
-        // Filter by electiveCategory from the adminCategories system
+        // Filter by track category (PE1, PE2, VSEC, etc.)
         console.log('🔍 [Report] Filtering by category:', reportFilters.category);
+        const categoryTracks = getTracksByCategory(reportFilters.category);
+        const categoryTrackNames = categoryTracks.map(t => t.name);
+        console.log('  Category tracks:', categoryTrackNames);
         studentElectivesData = studentElectivesData.filter(se => {
-          const elective = electives.find(e => e.id === se.electiveId);
-          if (elective) {
-            console.log('  Elective:', elective.name, '| electiveCategory:', elective.electiveCategory, '| Match:', elective.electiveCategory === reportFilters.category);
-          }
-          return elective && elective.electiveCategory === reportFilters.category;
+          const match = categoryTrackNames.includes(se.track);
+          console.log('  Student elective track:', se.track, '| Match:', match);
+          return match;
         });
       }
       
