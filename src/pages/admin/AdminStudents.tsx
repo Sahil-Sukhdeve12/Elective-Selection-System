@@ -373,9 +373,23 @@ const AdminStudents: React.FC = () => {
             return false;
           }
           
-          const trackMatches = categoryTrackNames.includes(elective.track);
-          console.log(`  Elective: ${elective.name} (${elective.code}) | Track: ${elective.track} | Match: ${trackMatches}`);
-          return trackMatches;
+          // For PE1 and PE2, match by electiveCategory field
+          if (reportFilters.category === 'Program_Elective1') {
+            // PE1: electiveCategory should be "Program_Elective1"
+            const match = elective.electiveCategory === 'Program_Elective1';
+            console.log(`  PE1 Check - Elective: ${elective.name} | electiveCategory: ${elective.electiveCategory} | Match: ${match}`);
+            return match;
+          } else if (reportFilters.category === 'Program_Elective2') {
+            // PE2: electiveCategory should be "Program_Elective2"
+            const match = elective.electiveCategory === 'Program_Elective2';
+            console.log(`  PE2 Check - Elective: ${elective.name} | electiveCategory: ${elective.electiveCategory} | Match: ${match}`);
+            return match;
+          } else {
+            // For other categories, use track matching
+            const trackMatches = categoryTrackNames.includes(elective.track);
+            console.log(`  Elective: ${elective.name} (${elective.code}) | Track: ${elective.track} | Match: ${trackMatches}`);
+            return trackMatches;
+          }
         });
       }
       
