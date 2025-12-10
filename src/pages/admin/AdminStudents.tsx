@@ -253,6 +253,14 @@ const AdminStudents: React.FC = () => {
     console.log('📊 [Report Filter] Starting with', reportStudents.length, 'students');
     console.log('📊 [Report Filter] Report filters:', reportFilters);
     
+    // Debug: Log all tracks and their categories
+    if (reportFilters.category) {
+      console.log('🏷️ [Report Filter] All available tracks:');
+      tracks.forEach(t => {
+        console.log(`  - ${t.name}: category="${t.category}"`);
+      });
+    }
+    
     // Filter by department
     if (reportFilters.department) {
       reportStudents = reportStudents.filter(s => s.department === reportFilters.department);
