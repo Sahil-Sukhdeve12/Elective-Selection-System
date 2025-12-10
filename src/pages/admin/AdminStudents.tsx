@@ -347,9 +347,13 @@ const AdminStudents: React.FC = () => {
       // Apply category/track/elective filter to the export data
       if (reportFilters.elective) {
         studentElectivesData = studentElectivesData.filter(se => se.electiveId === reportFilters.elective);
-      } else if (reportFilters.track) {
+      } else if (reportFilters.track && !reportFilters.category) {
+        // Only filter by track if category is not selected
         studentElectivesData = studentElectivesData.filter(se => se.track === reportFilters.track);
-      } else if (reportFilters.category) {
+      }
+      
+      // Apply category filter (works with or without track filter)
+      if (reportFilters.category && !reportFilters.elective) {
         // Filter by checking the actual elective's track against category tracks
         console.log('🔍 [Report] Filtering by category:', reportFilters.category);
         studentElectivesData = studentElectivesData.filter(se => {
