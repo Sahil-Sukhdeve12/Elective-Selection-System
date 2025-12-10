@@ -1175,14 +1175,16 @@ const AdminStudents: React.FC = () => {
                           const semesterMatch = reportFilters.semester ? e.semester.toString() === reportFilters.semester : true;
                           // Filter by category (PE1 vs PE2) based on elective code
                           let categoryMatch = true;
-                          if (reportFilters.category === 'Program_Elective1') {
-                            categoryMatch = e.code.endsWith('311') || e.code.endsWith('312') || 
-                                          e.code.endsWith('313') || e.code.endsWith('314') || 
-                                          e.code.endsWith('315');
-                          } else if (reportFilters.category === 'Program_Elective2') {
-                            categoryMatch = e.code.endsWith('316') || e.code.endsWith('317') || 
-                                          e.code.endsWith('318') || e.code.endsWith('319') || 
-                                          e.code.endsWith('320');
+                          if (e.code && (reportFilters.category === 'Program_Elective1' || reportFilters.category === 'Program_Elective2')) {
+                            if (reportFilters.category === 'Program_Elective1') {
+                              categoryMatch = e.code.endsWith('311') || e.code.endsWith('312') || 
+                                            e.code.endsWith('313') || e.code.endsWith('314') || 
+                                            e.code.endsWith('315');
+                            } else if (reportFilters.category === 'Program_Elective2') {
+                              categoryMatch = e.code.endsWith('316') || e.code.endsWith('317') || 
+                                            e.code.endsWith('318') || e.code.endsWith('319') || 
+                                            e.code.endsWith('320');
+                            }
                           }
                           return trackMatch && semesterMatch && categoryMatch;
                         })
