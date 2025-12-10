@@ -358,15 +358,19 @@ const AdminStudents: React.FC = () => {
             return false;
           }
           
-          const code = elective.code || '';
+          const code = (elective.code || '').trim();
           
-          // Use elective code to distinguish categories
+          // Use elective code to distinguish categories - match last 3 digits exactly
           if (reportFilters.category === 'Program_Elective1') {
-            // PE1: Codes containing 311, 312, 313, 314, or 315
-            return code.match(/3(11|12|13|14|15)/) !== null;
+            // PE1: Codes ending with 311, 312, 313, 314, or 315
+            const match = code.endsWith('311') || code.endsWith('312') || code.endsWith('313') || code.endsWith('314') || code.endsWith('315');
+            console.log(`  PE1 Check - ${elective.name} (${code}) - Match: ${match}`);
+            return match;
           } else if (reportFilters.category === 'Program_Elective2') {
-            // PE2: Codes containing 316, 317, 318, 319, or 320
-            return code.match(/3(16|17|18|19|20)/) !== null;
+            // PE2: Codes ending with 316, 317, 318, 319, or 320
+            const match = code.endsWith('316') || code.endsWith('317') || code.endsWith('318') || code.endsWith('319') || code.endsWith('320');
+            console.log(`  PE2 Check - ${elective.name} (${code}) - Match: ${match}`);
+            return match;
           } else {
             // For other categories, use track or electiveCategory matching
             const categoryTracks = getTracksByCategory(reportFilters.category);
