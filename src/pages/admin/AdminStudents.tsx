@@ -352,36 +352,25 @@ const AdminStudents: React.FC = () => {
       } else if (reportFilters.category) {
         // Filter by checking the actual elective's track against category tracks
         console.log('🔍 [Report] Filtering by category:', reportFilters.category);
-        const categoryTracks = getTracksByCategory(reportFilters.category);
-        const categoryTrackNames = categoryTracks.map(t => t.name);
-        console.log('  Category tracks:', categoryTrackNames);
-        console.log('  📅 Filtering electives from semester:', student.semester);
-        
-        // Determine expected semester range for PE categories
-        // PE1 = odd semesters (1,3,5,7), PE2 = even semesters (2,4,6,8)
-        let expectedSemesterParity = null;
-        if (reportFilters.category === 'Program_Elective1') {
-          expectedSemesterParity = 'odd'; // PE1 in semesters 1,3,5,7
-        } else if (reportFilters.category === 'Program_Elective2') {
-          expectedSemesterParity = 'even'; // PE2 in semesters 2,4,6,8
-        }
-        
         studentElectivesData = studentElectivesData.filter(se => {
           const elective = electives.find(e => e.id === se.electiveId);
           if (!elective) {
             return false;
           }
           
-          // Special handling for PE1, PE2, PE3 - use elective code pattern
+          const code = elective.code || '';
+          
+          // Use elective code to distinguish categories
           if (reportFilters.category === 'Program_Elective1') {
-            // PE1: Codes ending in 31X range (311-315)
-            const code = elective.code || '';
-            return code.includes('311') || code.includes('312') || code.includes('313') || code.includes('314') || code.includes('315');
+            // PE1: Codes containing 311, 312, 313, 314, or 315
+            return code.match(/3(11|12|13|14|15)/) !== null;
           } else if (reportFilters.category === 'Program_Elective2') {
-            // PE2: Codes ending in 31X range (316-320)  
-            const code = elective.code || '';
-            return code.includes('316') || code.includes('317') || code.includes('318') || code.includes('319') || code.includes('320');
+            // PE2: Codes containing 316, 317, 318, 319, or 320
+            return code.match(/3(16|17|18|19|20)/) !== null;
           } else {
+            // For other categories, use track or electiveCategory matching
+            const categoryTracks = getTracksByCategory(reportFilters.category);
+            const categoryTrackNames = categoryTracks.map(t => t.name);
             // For other categories, check electiveCategory field match
             const categoryMatch = elective.electiveCategory === reportFilters.category;
             // Fallback to track matching if electiveCategory doesn't match
