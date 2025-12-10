@@ -1173,7 +1173,18 @@ const AdminStudents: React.FC = () => {
                           const trackMatch = e.track === reportFilters.track;
                           // Also filter by semester if selected
                           const semesterMatch = reportFilters.semester ? e.semester.toString() === reportFilters.semester : true;
-                          return trackMatch && semesterMatch;
+                          // Filter by category (PE1 vs PE2) based on elective code
+                          let categoryMatch = true;
+                          if (reportFilters.category === 'Program_Elective1') {
+                            categoryMatch = e.code.endsWith('311') || e.code.endsWith('312') || 
+                                          e.code.endsWith('313') || e.code.endsWith('314') || 
+                                          e.code.endsWith('315');
+                          } else if (reportFilters.category === 'Program_Elective2') {
+                            categoryMatch = e.code.endsWith('316') || e.code.endsWith('317') || 
+                                          e.code.endsWith('318') || e.code.endsWith('319') || 
+                                          e.code.endsWith('320');
+                          }
+                          return trackMatch && semesterMatch && categoryMatch;
                         })
                         .map(elective => (
                           <option key={elective.id} value={elective.id}>{elective.name}</option>

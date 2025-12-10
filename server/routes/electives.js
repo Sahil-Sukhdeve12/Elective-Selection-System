@@ -78,20 +78,25 @@ router.post('/', auth, isAdmin, async (req, res) => {
 // Clear enrollment count (admin only) - MUST come before /:id routes
 router.put('/:id/clear-enrollment', auth, isAdmin, async (req, res) => {
   try {
-    const elective = await Elective.findByIdAndUpdate(
-      req.params.id,
-      { enrolledStudents: 0 },
-      { new: true, runValidators: true }
-    );
-
+    const electiveId = req.params.id;
+    
+    const elective = await Elective.findById(electiveId);
     if (!elective) {
       return res.status(404).json({ message: 'Elective not found' });
     }
 
+    // Delete all StudentElective documents for this elective
+    const deleteResult = await StudentElective.deleteMany({ elective: electiveId });
+    
+    // Update enrolledStudents to 0
+    elective.enrolledStudents = 0;
+    await elective.save();
+
     res.json({
       success: true,
-      message: 'Enrollment cleared successfully',
-      elective
+      message: `Enrollment cleared successfully. Removed ${deleteResult.deletedCount} selections.`,
+      elective,
+      removedSelections: deleteResult.deletedCount
     });
   } catch (error) {
     res.status(500).json({ message: 'Internal server error' });
@@ -166,29 +171,10 @@ router.post('/select/:id', auth, isStudent, async (req, res) => {
     const maxEnrollment = elective.maxEnrollment || elective.maxStudents || 0;
     
     if (maxEnrollment > 0) {
-      // Use atomic increment to safely check and update enrollment
-      const currentEnrollment = await StudentElective.countDocuments({
-        elective: electiveId
-      });
+      // Get ACTUAL count from StudentElective documents
+      const currentCount = await StudentElective.countDocuments({ elective: electiveId });
       
-      if (currentEnrollment >= maxEnrollment) {
-        return res.status(400).json({
-          success: false,
-          error: 'This elective is full. Maximum enrollment reached.'
-        });
-      }
-      
-      // Additional check: Try to update elective with condition
-      const electiveUpdate = await Elective.findOneAndUpdate(
-        { 
-          _id: electiveId,
-          $expr: { $lt: [{ $ifNull: ['$enrolledStudents', 0] }, maxEnrollment] }
-        },
-        { $inc: { enrolledStudents: 1 } },
-        { new: true }
-      );
-      
-      if (!electiveUpdate) {
+      if (currentCount >= maxEnrollment) {
         return res.status(400).json({
           success: false,
           error: 'This elective is full. Maximum enrollment reached.'
@@ -221,6 +207,11 @@ router.post('/select/:id', auth, isStudent, async (req, res) => {
     });
 
     await studentElective.save();
+    
+    // Update enrolledStudents count for display purposes
+    const actualCount = await StudentElective.countDocuments({ elective: electiveId });
+    await Elective.findByIdAndUpdate(electiveId, { enrolledStudents: actualCount });
+    
     // Populate the elective details before returning
     await studentElective.populate('elective', 'name code credits track category');
     
@@ -259,27 +250,10 @@ router.post('/:id/select', auth, isStudent, async (req, res) => {
     const maxEnrollment = elective.maxEnrollment || elective.maxStudents || 0;
     
     if (maxEnrollment > 0) {
-      const currentEnrollment = await StudentElective.countDocuments({
-        elective: electiveId
-      });
+      // Get ACTUAL count from StudentElective documents
+      const currentCount = await StudentElective.countDocuments({ elective: electiveId });
       
-      if (currentEnrollment >= maxEnrollment) {
-        return res.status(400).json({
-          message: 'This elective is full. Maximum enrollment reached.'
-        });
-      }
-      
-      // Additional check: Try to update elective with condition
-      const electiveUpdate = await Elective.findOneAndUpdate(
-        { 
-          _id: electiveId,
-          $expr: { $lt: [{ $ifNull: ['$enrolledStudents', 0] }, maxEnrollment] }
-        },
-        { $inc: { enrolledStudents: 1 } },
-        { new: true }
-      );
-      
-      if (!electiveUpdate) {
+      if (currentCount >= maxEnrollment) {
         return res.status(400).json({
           message: 'This elective is full. Maximum enrollment reached.'
         });
@@ -334,6 +308,10 @@ router.post('/:id/select', auth, isStudent, async (req, res) => {
     });
 
     await studentElective.save();
+    
+    // Update enrolledStudents count for display purposes
+    const actualCount = await StudentElective.countDocuments({ elective: electiveId });
+    await Elective.findByIdAndUpdate(electiveId, { enrolledStudents: actualCount });
 
     res.status(201).json({
       message: 'Elective selected successfully',
