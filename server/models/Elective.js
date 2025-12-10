@@ -67,8 +67,7 @@ const electiveSchema = new mongoose.Schema({
   },
   electiveCategory: {
     type: String,
-    enum: ['Core', 'Elective', 'Lab'],
-    default: 'Elective'
+    required: false
   },
   infoImage: {
     type: String, // Base64 encoded image or file path
