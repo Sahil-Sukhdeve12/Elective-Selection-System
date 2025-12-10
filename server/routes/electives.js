@@ -162,6 +162,19 @@ router.post('/select/:id', auth, isStudent, async (req, res) => {
       });
     }
 
+    // Check enrollment limit
+    const currentEnrollment = await StudentElective.countDocuments({
+      elective: electiveId
+    });
+    
+    const maxEnrollment = elective.maxEnrollment || elective.maxStudents || 0;
+    if (maxEnrollment > 0 && currentEnrollment >= maxEnrollment) {
+      return res.status(400).json({
+        success: false,
+        error: 'This elective is full. Maximum enrollment reached.'
+      });
+    }
+
     // Check if student already selected this elective for this semester
     // NOTE: Model uses 'student' and 'elective' fields, not 'studentId' and 'electiveId'
     const existingSelection = await StudentElective.findOne({
@@ -219,6 +232,18 @@ router.post('/:id/select', auth, isStudent, async (req, res) => {
     // Check deadline
     if (elective.selectionDeadline && new Date() > elective.selectionDeadline) {
       return res.status(400).json({ message: 'Selection deadline has passed' });
+    }
+
+    // Check enrollment limit
+    const currentEnrollment = await StudentElective.countDocuments({
+      elective: electiveId
+    });
+    
+    const maxEnrollment = elective.maxEnrollment || elective.maxStudents || 0;
+    if (maxEnrollment > 0 && currentEnrollment >= maxEnrollment) {
+      return res.status(400).json({
+        message: 'This elective is full. Maximum enrollment reached.'
+      });
     }
 
     // Check if student already selected this elective
