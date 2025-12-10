@@ -373,21 +373,9 @@ const AdminStudents: React.FC = () => {
             return false;
           }
           
-          // Check elective code pattern - codes ending in 1/2 indicate PE1/PE2
-          // E.g., 23BTAIL311 = PE1, 23BTAIL312 = PE2
-          let codeMatches = true;
-          if (reportFilters.category === 'Program_Elective1' && elective.code) {
-            // PE1: code should end with 1 or be from odd semester
-            const lastDigit = elective.code.slice(-1);
-            codeMatches = lastDigit === '1' || elective.semester % 2 === 1;
-          } else if (reportFilters.category === 'Program_Elective2' && elective.code) {
-            // PE2: code should end with 2 or be from even semester
-            const lastDigit = elective.code.slice(-1);
-            codeMatches = lastDigit === '2' || elective.semester % 2 === 0;
-          }
-          
-          console.log(`  Elective: ${elective.name} (${elective.code}) | Semester: ${elective.semester} | Match: ${codeMatches}`);
-          return codeMatches;
+          const trackMatches = categoryTrackNames.includes(elective.track);
+          console.log(`  Elective: ${elective.name} (${elective.code}) | Track: ${elective.track} | Match: ${trackMatches}`);
+          return trackMatches;
         });
       }
       
