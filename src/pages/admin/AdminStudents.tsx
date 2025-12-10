@@ -373,22 +373,21 @@ const AdminStudents: React.FC = () => {
             return false;
           }
           
-          // Check if track matches (if tracks are properly categorized)
-          const trackMatches = categoryTrackNames.length > 0 && categoryTrackNames.includes(elective.track);
-          
-          // Fallback: Check semester parity for PE1/PE2
-          let semesterParityMatches = true;
-          if (expectedSemesterParity === 'odd') {
-            semesterParityMatches = elective.semester % 2 === 1;
-          } else if (expectedSemesterParity === 'even') {
-            semesterParityMatches = elective.semester % 2 === 0;
+          // Check elective code pattern - codes ending in 1/2 indicate PE1/PE2
+          // E.g., 23BTAIL311 = PE1, 23BTAIL312 = PE2
+          let codeMatches = true;
+          if (reportFilters.category === 'Program_Elective1' && elective.code) {
+            // PE1: code should end with 1 or be from odd semester
+            const lastDigit = elective.code.slice(-1);
+            codeMatches = lastDigit === '1' || elective.semester % 2 === 1;
+          } else if (reportFilters.category === 'Program_Elective2' && elective.code) {
+            // PE2: code should end with 2 or be from even semester
+            const lastDigit = elective.code.slice(-1);
+            codeMatches = lastDigit === '2' || elective.semester % 2 === 0;
           }
           
-          // If tracks are categorized, use track matching; otherwise use semester parity
-          const match = categoryTrackNames.length > 0 ? trackMatches : semesterParityMatches;
-          
-          console.log(`  Elective: ${elective.name} (${elective.code}) | Track: ${elective.track} | Semester: ${elective.semester} | Track Match: ${trackMatches} | Parity Match: ${semesterParityMatches} | Final: ${match}`);
-          return match;
+          console.log(`  Elective: ${elective.name} (${elective.code}) | Semester: ${elective.semester} | Match: ${codeMatches}`);
+          return codeMatches;
         });
       }
       
