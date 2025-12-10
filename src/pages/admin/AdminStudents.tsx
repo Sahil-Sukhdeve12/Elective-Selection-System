@@ -357,6 +357,15 @@ const AdminStudents: React.FC = () => {
         console.log('  Category tracks:', categoryTrackNames);
         console.log('  📅 Filtering electives from semester:', student.semester);
         
+        // Determine expected semester range for PE categories
+        // PE1 = odd semesters (1,3,5,7), PE2 = even semesters (2,4,6,8)
+        let expectedSemesterParity = null;
+        if (reportFilters.category === 'Program_Elective1') {
+          expectedSemesterParity = 'odd'; // PE1 in semesters 1,3,5,7
+        } else if (reportFilters.category === 'Program_Elective2') {
+          expectedSemesterParity = 'even'; // PE2 in semesters 2,4,6,8
+        }
+        
         studentElectivesData = studentElectivesData.filter(se => {
           const elective = electives.find(e => e.id === se.electiveId);
           if (!elective) {
@@ -364,10 +373,22 @@ const AdminStudents: React.FC = () => {
             return false;
           }
           
-          const trackMatches = categoryTrackNames.includes(elective.track);
+          // Check if track matches (if tracks are properly categorized)
+          const trackMatches = categoryTrackNames.length > 0 && categoryTrackNames.includes(elective.track);
           
-          console.log(`  Elective: ${elective.name} (${elective.code}) | Track: ${elective.track} | Semester: ${elective.semester} | Category Match: ${trackMatches}`);
-          return trackMatches;
+          // Fallback: Check semester parity for PE1/PE2
+          let semesterParityMatches = true;
+          if (expectedSemesterParity === 'odd') {
+            semesterParityMatches = elective.semester % 2 === 1;
+          } else if (expectedSemesterParity === 'even') {
+            semesterParityMatches = elective.semester % 2 === 0;
+          }
+          
+          // If tracks are categorized, use track matching; otherwise use semester parity
+          const match = categoryTrackNames.length > 0 ? trackMatches : semesterParityMatches;
+          
+          console.log(`  Elective: ${elective.name} (${elective.code}) | Track: ${elective.track} | Semester: ${elective.semester} | Track Match: ${trackMatches} | Parity Match: ${semesterParityMatches} | Final: ${match}`);
+          return match;
         });
       }
       
