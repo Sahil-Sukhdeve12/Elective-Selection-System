@@ -1175,7 +1175,13 @@ const AdminStudents: React.FC = () => {
                     >
                       <option value="">All Electives</option>
                       {reportFilters.track && electives
-                        .filter(e => e.track === reportFilters.track)
+                        .filter(e => {
+                          // Filter by track
+                          const trackMatch = e.track === reportFilters.track;
+                          // Also filter by semester if selected
+                          const semesterMatch = reportFilters.semester ? e.semester.toString() === reportFilters.semester : true;
+                          return trackMatch && semesterMatch;
+                        })
                         .map(elective => (
                           <option key={elective.id} value={elective.id}>{elective.name}</option>
                         ))}
