@@ -372,15 +372,15 @@ const AdminStudents: React.FC = () => {
             return false;
           }
           
-          // Special handling for PE1 and PE2 - use elective code pattern
+          // Special handling for PE1, PE2, PE3 - use elective code pattern
           if (reportFilters.category === 'Program_Elective1') {
-            // PE1: Check if code contains "311" or ends with "1" pattern
+            // PE1: Codes ending in 31X range (311-315)
             const code = elective.code || '';
-            return code.includes('311') || code.includes('PE1') || (code.length >= 3 && code.charAt(code.length - 3) === '3' && code.charAt(code.length - 2) === '1');
+            return code.includes('311') || code.includes('312') || code.includes('313') || code.includes('314') || code.includes('315');
           } else if (reportFilters.category === 'Program_Elective2') {
-            // PE2: Check if code contains "312" or ends with "2" pattern
+            // PE2: Codes ending in 31X range (316-320)  
             const code = elective.code || '';
-            return code.includes('312') || code.includes('PE2') || (code.length >= 3 && code.charAt(code.length - 3) === '3' && code.charAt(code.length - 2) === '1' && code.charAt(code.length - 1) === '2');
+            return code.includes('316') || code.includes('317') || code.includes('318') || code.includes('319') || code.includes('320');
           } else {
             // For other categories, check electiveCategory field match
             const categoryMatch = elective.electiveCategory === reportFilters.category;
