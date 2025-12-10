@@ -327,7 +327,18 @@ const AdminStudents: React.FC = () => {
       const allStudentElectives = getStudentElectives(student.id);
       
       // Filter electives to show only those for the student's current semester
-      const studentElectivesData = allStudentElectives.filter(se => se.semester === student.semester);
+      let studentElectivesData = allStudentElectives.filter(se => se.semester === student.semester);
+      
+      // Apply category/track/elective filter to the export data
+      if (reportFilters.elective) {
+        studentElectivesData = studentElectivesData.filter(se => se.electiveId === reportFilters.elective);
+      } else if (reportFilters.track) {
+        studentElectivesData = studentElectivesData.filter(se => se.track === reportFilters.track);
+      } else if (reportFilters.category) {
+        const categoryTracks = getTracksByCategory(reportFilters.category);
+        const categoryTrackNames = categoryTracks.map(t => t.name);
+        studentElectivesData = studentElectivesData.filter(se => categoryTrackNames.includes(se.track));
+      }
       
       console.log('📝 [Report] Student electives found (current semester):', studentElectivesData.length);
       console.log('📝 [Report] All semesters electives:', allStudentElectives.length);
