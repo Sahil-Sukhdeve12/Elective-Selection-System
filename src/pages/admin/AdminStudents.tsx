@@ -369,21 +369,25 @@ const AdminStudents: React.FC = () => {
         studentElectivesData = studentElectivesData.filter(se => {
           const elective = electives.find(e => e.id === se.electiveId);
           if (!elective) {
-            console.log('  ❌ Elective not found for ID:', se.electiveId);
             return false;
           }
           
-          // Check if elective's electiveCategory matches the selected category
-          // This works for any category (PE1, PE2, VSEC, etc.)
-          const categoryMatch = elective.electiveCategory === reportFilters.category;
-          
-          // Fallback: If electiveCategory doesn't match, try track matching
-          const trackMatches = categoryTrackNames.length > 0 && categoryTrackNames.includes(elective.track);
-          
-          const match = categoryMatch || trackMatches;
-          
-          console.log(`  Elective: ${elective.name} (${elective.code}) | electiveCategory: ${elective.electiveCategory} | Track: ${elective.track} | Category Match: ${categoryMatch} | Track Match: ${trackMatches} | Final: ${match}`);
-          return match;
+          // Special handling for PE1 and PE2 - use elective code pattern
+          if (reportFilters.category === 'Program_Elective1') {
+            // PE1: Check if code contains "311" or ends with "1" pattern
+            const code = elective.code || '';
+            return code.includes('311') || code.includes('PE1') || (code.length >= 3 && code.charAt(code.length - 3) === '3' && code.charAt(code.length - 2) === '1');
+          } else if (reportFilters.category === 'Program_Elective2') {
+            // PE2: Check if code contains "312" or ends with "2" pattern
+            const code = elective.code || '';
+            return code.includes('312') || code.includes('PE2') || (code.length >= 3 && code.charAt(code.length - 3) === '3' && code.charAt(code.length - 2) === '1' && code.charAt(code.length - 1) === '2');
+          } else {
+            // For other categories, check electiveCategory field match
+            const categoryMatch = elective.electiveCategory === reportFilters.category;
+            // Fallback to track matching if electiveCategory doesn't match
+            const trackMatches = categoryTrackNames.length > 0 && categoryTrackNames.includes(elective.track);
+            return categoryMatch || trackMatches;
+          }
         });
       }
       
