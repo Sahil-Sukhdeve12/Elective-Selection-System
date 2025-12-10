@@ -162,17 +162,38 @@ router.post('/select/:id', auth, isStudent, async (req, res) => {
       });
     }
 
-    // Check enrollment limit
-    const currentEnrollment = await StudentElective.countDocuments({
-      elective: electiveId
-    });
-    
+    // Check enrollment limit with atomic operation to prevent race condition
     const maxEnrollment = elective.maxEnrollment || elective.maxStudents || 0;
-    if (maxEnrollment > 0 && currentEnrollment >= maxEnrollment) {
-      return res.status(400).json({
-        success: false,
-        error: 'This elective is full. Maximum enrollment reached.'
+    
+    if (maxEnrollment > 0) {
+      // Use atomic increment to safely check and update enrollment
+      const currentEnrollment = await StudentElective.countDocuments({
+        elective: electiveId
       });
+      
+      if (currentEnrollment >= maxEnrollment) {
+        return res.status(400).json({
+          success: false,
+          error: 'This elective is full. Maximum enrollment reached.'
+        });
+      }
+      
+      // Additional check: Try to update elective with condition
+      const electiveUpdate = await Elective.findOneAndUpdate(
+        { 
+          _id: electiveId,
+          $expr: { $lt: [{ $ifNull: ['$enrolledStudents', 0] }, maxEnrollment] }
+        },
+        { $inc: { enrolledStudents: 1 } },
+        { new: true }
+      );
+      
+      if (!electiveUpdate) {
+        return res.status(400).json({
+          success: false,
+          error: 'This elective is full. Maximum enrollment reached.'
+        });
+      }
     }
 
     // Check if student already selected this elective for this semester
@@ -234,16 +255,35 @@ router.post('/:id/select', auth, isStudent, async (req, res) => {
       return res.status(400).json({ message: 'Selection deadline has passed' });
     }
 
-    // Check enrollment limit
-    const currentEnrollment = await StudentElective.countDocuments({
-      elective: electiveId
-    });
-    
+    // Check enrollment limit with atomic operation to prevent race condition
     const maxEnrollment = elective.maxEnrollment || elective.maxStudents || 0;
-    if (maxEnrollment > 0 && currentEnrollment >= maxEnrollment) {
-      return res.status(400).json({
-        message: 'This elective is full. Maximum enrollment reached.'
+    
+    if (maxEnrollment > 0) {
+      const currentEnrollment = await StudentElective.countDocuments({
+        elective: electiveId
       });
+      
+      if (currentEnrollment >= maxEnrollment) {
+        return res.status(400).json({
+          message: 'This elective is full. Maximum enrollment reached.'
+        });
+      }
+      
+      // Additional check: Try to update elective with condition
+      const electiveUpdate = await Elective.findOneAndUpdate(
+        { 
+          _id: electiveId,
+          $expr: { $lt: [{ $ifNull: ['$enrolledStudents', 0] }, maxEnrollment] }
+        },
+        { $inc: { enrolledStudents: 1 } },
+        { new: true }
+      );
+      
+      if (!electiveUpdate) {
+        return res.status(400).json({
+          message: 'This elective is full. Maximum enrollment reached.'
+        });
+      }
     }
 
     // Check if student already selected this elective
