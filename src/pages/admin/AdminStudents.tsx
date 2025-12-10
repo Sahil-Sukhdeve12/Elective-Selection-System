@@ -298,10 +298,11 @@ const AdminStudents: React.FC = () => {
           // Filter by specific track
           return studentElectivesData.some(se => se.track === reportFilters.track);
         } else if (reportFilters.category) {
-          // Filter by category (get tracks in that category)
-          const categoryTracks = getTracksByCategory(reportFilters.category);
-          const categoryTrackNames = categoryTracks.map(t => t.name);
-          return studentElectivesData.some(se => categoryTrackNames.includes(se.track));
+          // Filter by electiveCategory from the adminCategories system
+          return studentElectivesData.some(se => {
+            const elective = electives.find(e => e.id === se.electiveId);
+            return elective && elective.electiveCategory === reportFilters.category;
+          });
         }
         
         return true;
@@ -335,9 +336,15 @@ const AdminStudents: React.FC = () => {
       } else if (reportFilters.track) {
         studentElectivesData = studentElectivesData.filter(se => se.track === reportFilters.track);
       } else if (reportFilters.category) {
-        const categoryTracks = getTracksByCategory(reportFilters.category);
-        const categoryTrackNames = categoryTracks.map(t => t.name);
-        studentElectivesData = studentElectivesData.filter(se => categoryTrackNames.includes(se.track));
+        // Filter by electiveCategory from the adminCategories system
+        console.log('🔍 [Report] Filtering by category:', reportFilters.category);
+        studentElectivesData = studentElectivesData.filter(se => {
+          const elective = electives.find(e => e.id === se.electiveId);
+          if (elective) {
+            console.log('  Elective:', elective.name, '| electiveCategory:', elective.electiveCategory, '| Match:', elective.electiveCategory === reportFilters.category);
+          }
+          return elective && elective.electiveCategory === reportFilters.category;
+        });
       }
       
       console.log('📝 [Report] Student electives found (current semester):', studentElectivesData.length);
