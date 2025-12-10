@@ -170,11 +170,11 @@ const StudentProfile: React.FC = () => {
                       id="rollNumber"
                       name="rollNumber"
                       type="text"
-                      disabled
+                      required
                       value={formData.rollNumber}
                       onChange={handleChange}
                       className="pl-10 block w-full px-3 py-3 border border-gray-300 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                      placeholder="e.g., 120"
+                      placeholder="e.g., 2223CRPFTAIE120"
                     />
                   </div>
                 </div>

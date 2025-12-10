@@ -68,6 +68,20 @@ router.put('/:id', auth, async (req, res) => {
 
     const { name, email, department, semester, section, rollNo, rollNumber, preferences, isNewUser } = req.body;
     
+    // Check if rollNumber is being changed and if it already exists for another user
+    if (rollNumber) {
+      const existingUser = await User.findOne({ 
+        rollNumber, 
+        _id: { $ne: req.params.id } 
+      });
+      
+      if (existingUser) {
+        return res.status(400).json({ 
+          message: 'Registration number already in use by another student' 
+        });
+      }
+    }
+    
     const updateData = {};
     if (name) updateData.name = name;
     if (email) updateData.email = email;
