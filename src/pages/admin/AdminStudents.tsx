@@ -373,23 +373,17 @@ const AdminStudents: React.FC = () => {
             return false;
           }
           
-          // For PE1 and PE2, match by electiveCategory field
-          if (reportFilters.category === 'Program_Elective1') {
-            // PE1: electiveCategory should be "Program_Elective1"
-            const match = elective.electiveCategory === 'Program_Elective1';
-            console.log(`  PE1 Check - Elective: ${elective.name} | electiveCategory: ${elective.electiveCategory} | Match: ${match}`);
-            return match;
-          } else if (reportFilters.category === 'Program_Elective2') {
-            // PE2: electiveCategory should be "Program_Elective2"
-            const match = elective.electiveCategory === 'Program_Elective2';
-            console.log(`  PE2 Check - Elective: ${elective.name} | electiveCategory: ${elective.electiveCategory} | Match: ${match}`);
-            return match;
-          } else {
-            // For other categories, use track matching
-            const trackMatches = categoryTrackNames.includes(elective.track);
-            console.log(`  Elective: ${elective.name} (${elective.code}) | Track: ${elective.track} | Match: ${trackMatches}`);
-            return trackMatches;
-          }
+          // Check if elective's electiveCategory matches the selected category
+          // This works for any category (PE1, PE2, VSEC, etc.)
+          const categoryMatch = elective.electiveCategory === reportFilters.category;
+          
+          // Fallback: If electiveCategory doesn't match, try track matching
+          const trackMatches = categoryTrackNames.length > 0 && categoryTrackNames.includes(elective.track);
+          
+          const match = categoryMatch || trackMatches;
+          
+          console.log(`  Elective: ${elective.name} (${elective.code}) | electiveCategory: ${elective.electiveCategory} | Track: ${elective.track} | Category Match: ${categoryMatch} | Track Match: ${trackMatches} | Final: ${match}`);
+          return match;
         });
       }
       
