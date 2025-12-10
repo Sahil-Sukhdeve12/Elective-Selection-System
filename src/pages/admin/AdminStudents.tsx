@@ -307,14 +307,15 @@ const AdminStudents: React.FC = () => {
           return studentElectivesData.some(se => se.track === reportFilters.track);
         } else if (reportFilters.category) {
           // Filter by checking if the student has any elective that belongs to this category
-          // We need to check the actual elective, not just track name
           const categoryTracks = getTracksByCategory(reportFilters.category);
           const categoryTrackNames = categoryTracks.map(t => t.name);
           
           return studentElectivesData.some(se => {
             const elective = electives.find(e => e.id === se.electiveId);
-            // Check if elective exists and its track is in the category tracks
-            return elective && categoryTrackNames.includes(elective.track);
+            if (!elective) return false;
+            
+            // Check if elective's track matches category tracks
+            return categoryTrackNames.includes(elective.track);
           });
         }
         
@@ -337,7 +338,7 @@ const AdminStudents: React.FC = () => {
     return reportStudents.map(student => {
       console.log('👤 [Report] Processing student:', student.name, 'ID:', student.id);
       
-      // Get student's electives - FILTERED BY STUDENT'S CURRENT SEMESTER
+      // Get student's electives
       const allStudentElectives = getStudentElectives(student.id);
       
       // Filter electives to show only those for the student's current semester
@@ -354,6 +355,7 @@ const AdminStudents: React.FC = () => {
         const categoryTracks = getTracksByCategory(reportFilters.category);
         const categoryTrackNames = categoryTracks.map(t => t.name);
         console.log('  Category tracks:', categoryTrackNames);
+        console.log('  📅 Filtering electives from semester:', student.semester);
         
         studentElectivesData = studentElectivesData.filter(se => {
           const elective = electives.find(e => e.id === se.electiveId);
@@ -361,9 +363,11 @@ const AdminStudents: React.FC = () => {
             console.log('  ❌ Elective not found for ID:', se.electiveId);
             return false;
           }
-          const match = categoryTrackNames.includes(elective.track);
-          console.log(`  Elective: ${elective.name} (${elective.code}) | Track: ${elective.track} | Semester: ${elective.semester} | Match: ${match}`);
-          return match;
+          
+          const trackMatches = categoryTrackNames.includes(elective.track);
+          
+          console.log(`  Elective: ${elective.name} (${elective.code}) | Track: ${elective.track} | Semester: ${elective.semester} | Category Match: ${trackMatches}`);
+          return trackMatches;
         });
       }
       
