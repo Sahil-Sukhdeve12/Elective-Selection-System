@@ -1,7 +1,7 @@
 import React from 'react';
 import { X, Clock, BookOpen } from 'lucide-react';
 import type { Elective } from '../../contexts/DataContext';
-
+//necessary
 interface ElectiveInfoModalProps {
   elective: Elective;
   isOpen: boolean;
