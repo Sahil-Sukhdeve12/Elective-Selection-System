@@ -356,35 +356,21 @@ const AdminStudents: React.FC = () => {
       if (reportFilters.category && !reportFilters.elective) {
         // Filter by checking the actual elective's track against category tracks
         console.log('🔍 [Report] Filtering by category:', reportFilters.category);
+        const categoryTracks = getTracksByCategory(reportFilters.category);
+        const categoryTrackNames = categoryTracks.map(t => t.name);
+        console.log('  🏷️ Category tracks:', categoryTrackNames);
+        
         studentElectivesData = studentElectivesData.filter(se => {
           const elective = electives.find(e => e.id === se.electiveId);
           if (!elective) {
+            console.log(`  ❌ Elective not found for ID: ${se.electiveId}`);
             return false;
           }
           
-          const code = (elective.code || '').trim();
-          
-          // Use elective code to distinguish categories - match last 3 digits exactly
-          if (reportFilters.category === 'Program_Elective1') {
-            // PE1: Codes ending with 311, 312, 313, 314, or 315
-            const match = code.endsWith('311') || code.endsWith('312') || code.endsWith('313') || code.endsWith('314') || code.endsWith('315');
-            console.log(`  PE1 Check - ${elective.name} (${code}) - Match: ${match}`);
-            return match;
-          } else if (reportFilters.category === 'Program_Elective2') {
-            // PE2: Codes ending with 316, 317, 318, 319, or 320
-            const match = code.endsWith('316') || code.endsWith('317') || code.endsWith('318') || code.endsWith('319') || code.endsWith('320');
-            console.log(`  PE2 Check - ${elective.name} (${code}) - Match: ${match}`);
-            return match;
-          } else {
-            // For other categories, use track or electiveCategory matching
-            const categoryTracks = getTracksByCategory(reportFilters.category);
-            const categoryTrackNames = categoryTracks.map(t => t.name);
-            // For other categories, check electiveCategory field match
-            const categoryMatch = elective.electiveCategory === reportFilters.category;
-            // Fallback to track matching if electiveCategory doesn't match
-            const trackMatches = categoryTrackNames.length > 0 && categoryTrackNames.includes(elective.track);
-            return categoryMatch || trackMatches;
-          }
+          // Check if elective's track matches category tracks
+          const trackMatches = categoryTrackNames.includes(elective.track);
+          console.log(`  ✓ Elective: ${elective.name}, Track: ${elective.track}, Match: ${trackMatches}`);
+          return trackMatches;
         });
       }
       
