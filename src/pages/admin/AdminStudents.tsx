@@ -400,11 +400,22 @@ const AdminStudents: React.FC = () => {
       
       console.log('📋 [Report] Electives list for', student.name, ':', electivesList || 'No electives selected');
       
-      // Get primary track (track with most electives) - only from current semester
-      const primaryTrack = getPrimaryTrack(student.id, student.semester);
-      
-      // Get all student's tracks - only from current semester
+      // Get all student's tracks - only from the FILTERED electives data for accurate report
       const studentTracks = [...new Set(studentElectivesData.map(se => se.track))].join('; ');
+      
+      // Get primary track from the filtered electives data
+      // If no filtered electives, show 'No track selected'
+      let primaryTrack = 'No track selected';
+      if (studentElectivesData.length > 0) {
+        const trackCounts: Record<string, number> = {};
+        studentElectivesData.forEach(se => {
+          trackCounts[se.track] = (trackCounts[se.track] || 0) + 1;
+        });
+        const sortedTracks = Object.entries(trackCounts).sort((a, b) => b[1] - a[1]);
+        if (sortedTracks.length > 0) {
+          primaryTrack = sortedTracks[0][0];
+        }
+      }
       
       return {
         'Registration No': student.rollNumber,
