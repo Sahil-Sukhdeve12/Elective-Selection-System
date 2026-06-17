@@ -302,8 +302,23 @@ const AdminStudents: React.FC = () => {
         if (reportFilters.elective) {
           // Filter by specific elective
           return studentElectivesData.some(se => se.electiveId === reportFilters.elective);
+        } else if (reportFilters.track && reportFilters.category) {
+          // Filter by both category AND track
+          const categoryTracks = getTracksByCategory(reportFilters.category);
+          const categoryTrackNames = categoryTracks.map(t => t.name);
+          
+          // Check if student has any elective in the selected track that also belongs to the category
+          return studentElectivesData.some(se => {
+            const isTrackMatch = se.track === reportFilters.track;
+            if (!isTrackMatch) return false;
+            
+            const elective = electives.find(e => e.id === se.electiveId);
+            if (!elective) return false;
+            
+            return categoryTrackNames.includes(elective.track);
+          });
         } else if (reportFilters.track) {
-          // Filter by specific track
+          // Filter by track only
           return studentElectivesData.some(se => se.track === reportFilters.track);
         } else if (reportFilters.category) {
           // Filter by checking if the student has any elective that belongs to this category
@@ -347,31 +362,39 @@ const AdminStudents: React.FC = () => {
       // Apply category/track/elective filter to the export data
       if (reportFilters.elective) {
         studentElectivesData = studentElectivesData.filter(se => se.electiveId === reportFilters.elective);
-      } else if (reportFilters.track && !reportFilters.category) {
-        // Only filter by track if category is not selected
-        studentElectivesData = studentElectivesData.filter(se => se.track === reportFilters.track);
-      }
-      
-      // Apply category filter (works with or without track filter)
-      if (reportFilters.category && !reportFilters.elective) {
-        // Filter by checking the actual elective's track against category tracks
-        console.log('🔍 [Report] Filtering by category:', reportFilters.category);
-        const categoryTracks = getTracksByCategory(reportFilters.category);
-        const categoryTrackNames = categoryTracks.map(t => t.name);
-        console.log('  🏷️ Category tracks:', categoryTrackNames);
-        
-        studentElectivesData = studentElectivesData.filter(se => {
-          const elective = electives.find(e => e.id === se.electiveId);
-          if (!elective) {
-            console.log(`  ❌ Elective not found for ID: ${se.electiveId}`);
-            return false;
-          }
+      } else {
+        // Apply category filter first (if selected)
+        if (reportFilters.category) {
+          console.log('🔍 [Report] Filtering by category:', reportFilters.category);
+          const categoryTracks = getTracksByCategory(reportFilters.category);
+          const categoryTrackNames = categoryTracks.map(t => t.name);
+          console.log('  🏷️ Category tracks:', categoryTrackNames);
           
-          // Check if elective's track matches category tracks
-          const trackMatches = categoryTrackNames.includes(elective.track);
-          console.log(`  ✓ Elective: ${elective.name}, Track: ${elective.track}, Match: ${trackMatches}`);
-          return trackMatches;
-        });
+          studentElectivesData = studentElectivesData.filter(se => {
+            const elective = electives.find(e => e.id === se.electiveId);
+            if (!elective) {
+              console.log(`  ❌ Elective not found for ID: ${se.electiveId}`);
+              return false;
+            }
+            
+            // Check if elective's track matches category tracks
+            const trackMatches = categoryTrackNames.includes(elective.track);
+            console.log(`  ✓ Elective: ${elective.name}, Track: ${elective.track}, Match: ${trackMatches}`);
+            return trackMatches;
+          });
+        }
+        
+        // Then apply track filter (if selected) - this works with or without category filter
+        if (reportFilters.track) {
+          console.log('🔍 [Report] Further filtering by track:', reportFilters.track);
+          studentElectivesData = studentElectivesData.filter(se => {
+            const match = se.track === reportFilters.track;
+            if (!match) {
+              console.log(`  ❌ Elective track "${se.track}" does not match selected track "${reportFilters.track}"`);
+            }
+            return match;
+          });
+        }
       }
       
       console.log('📝 [Report] Student electives found (current semester):', studentElectivesData.length);
