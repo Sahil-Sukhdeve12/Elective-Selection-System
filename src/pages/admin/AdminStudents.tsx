@@ -8,10 +8,25 @@ interface ReportFilters {
   semester: string;
   sessionYear: string;
   section: string | string[]; // Support both string and array for backward compatibility
-  category: 'Departmental' | 'Open' | 'Humanities' | '';
+  category: string;
   track: string;
   elective: string;
 }
+
+const programElectiveCodeSuffixes = {
+  Program_Elective1: ['311', '312', '313', '314', '315'],
+  Program_Elective2: ['316', '317', '318', '319', '320']
+} as const;
+
+const isProgramElectiveCategory = (
+  category: string
+): category is keyof typeof programElectiveCodeSuffixes =>
+  Object.prototype.hasOwnProperty.call(programElectiveCodeSuffixes, category);
+
+const isStandardElectiveCategory = (
+  category: string
+): category is 'Departmental' | 'Open' | 'Humanities' =>
+  category === 'Departmental' || category === 'Open' || category === 'Humanities';
 
 const AdminStudents: React.FC = () => {
   const { 
@@ -253,6 +268,49 @@ const AdminStudents: React.FC = () => {
     return primaryTrack.track;
   };
 
+  const electiveMatchesReportCategory = (elective: typeof electives[number], category: string) => {
+    if (isProgramElectiveCategory(category)) {
+      return Boolean(elective.code && programElectiveCodeSuffixes[category].some(
+        suffix => elective.code?.endsWith(suffix)
+      ));
+    }
+
+    if (isStandardElectiveCategory(category) && elective.category.includes(category)) {
+      return true;
+    }
+
+    return getTracksByCategory(category).some(track => track.name === elective.track);
+  };
+
+  const getReportTracksByCategory = (category: string): string[] => {
+    const configuredTracks = getTracksByCategory(category).map(track => track.name);
+    const electiveTracks = electives
+      .filter(elective => electiveMatchesReportCategory(elective, category))
+      .map(elective => elective.track);
+
+    return [...new Set([...configuredTracks, ...electiveTracks])].sort();
+  };
+
+  const selectionMatchesReportFilters = (
+    student: Student,
+    selection: ReturnType<typeof getStudentElectives>[number]
+  ): boolean => {
+    if (selection.semester !== student.semester) return false;
+    if (reportFilters.elective && String(selection.electiveId) !== reportFilters.elective) return false;
+
+    const selectionTrack = selection.track || selection.elective?.track || '';
+    if (reportFilters.track && selectionTrack !== reportFilters.track) return false;
+
+    if (reportFilters.category) {
+      const categories = Array.isArray(selection.category) ? selection.category : [];
+      const categoryMatches = categories.includes(reportFilters.category) ||
+        (selection.elective && electiveMatchesReportCategory(selection.elective, reportFilters.category));
+      if (!categoryMatches) return false;
+    }
+
+    return true;
+  };
+
   // Get filtered students for advanced report
   const getFilteredStudentsForReport = () => {
     let reportStudents = allStudents;
@@ -286,67 +344,22 @@ const AdminStudents: React.FC = () => {
     }
     
     // Filter by section
-    if (reportFilters.section) {
+    const selectedSections = Array.isArray(reportFilters.section)
+      ? reportFilters.section
+      : reportFilters.section ? [reportFilters.section] : [];
+    if (selectedSections.length > 0) {
       console.log('📊 [Report Filter] Section filter value:', reportFilters.section);
-      if (Array.isArray(reportFilters.section)) {
-        // Multi-select: filter by any of the selected sections
-        const beforeCount = reportStudents.length;
-        reportStudents = reportStudents.filter(s => {
-          const hasSection = s.section && reportFilters.section.includes(s.section);
-          if (!hasSection) {
-            console.log(`❌ [Report Filter] Student ${s.name} (section: ${s.section}) excluded by section filter`);
-          }
-          return hasSection;
-        });
-        console.log(`📊 [Report Filter] After section filter: ${reportStudents.length} (filtered out ${beforeCount - reportStudents.length})`);
-      } else {
-        // Single select (backward compatibility)
-        reportStudents = reportStudents.filter(s => s.section === reportFilters.section);
-        console.log('📊 [Report Filter] After section filter (single):', reportStudents.length);
-      }
+      const beforeCount = reportStudents.length;
+      reportStudents = reportStudents.filter(s => s.section && selectedSections.includes(s.section));
+      console.log(`📊 [Report Filter] After section filter: ${reportStudents.length} (filtered out ${beforeCount - reportStudents.length})`);
     }
     
     // Filter by category/track/elective
     if (reportFilters.category || reportFilters.track || reportFilters.elective) {
       reportStudents = reportStudents.filter(student => {
-        const studentElectivesData = getStudentElectives(student.id);
-        
-        if (reportFilters.elective) {
-          // Filter by specific elective
-          return studentElectivesData.some(se => se.electiveId === reportFilters.elective);
-        } else if (reportFilters.track && reportFilters.category) {
-          // Filter by both category AND track
-          const categoryTracks = getTracksByCategory(reportFilters.category);
-          const categoryTrackNames = categoryTracks.map(t => t.name);
-          
-          // Check if student has any elective in the selected track that also belongs to the category
-          return studentElectivesData.some(se => {
-            const isTrackMatch = se.track === reportFilters.track;
-            if (!isTrackMatch) return false;
-            
-            const elective = electives.find(e => e.id === se.electiveId);
-            if (!elective) return false;
-            
-            return categoryTrackNames.includes(elective.track);
-          });
-        } else if (reportFilters.track) {
-          // Filter by track only
-          return studentElectivesData.some(se => se.track === reportFilters.track);
-        } else if (reportFilters.category) {
-          // Filter by checking if the student has any elective that belongs to this category
-          const categoryTracks = getTracksByCategory(reportFilters.category);
-          const categoryTrackNames = categoryTracks.map(t => t.name);
-          
-          return studentElectivesData.some(se => {
-            const elective = electives.find(e => e.id === se.electiveId);
-            if (!elective) return false;
-            
-            // Check if elective's track matches category tracks
-            return categoryTrackNames.includes(elective.track);
-          });
-        }
-        
-        return true;
+        return getStudentElectives(student.id).some(selection =>
+          selectionMatchesReportFilters(student, selection)
+        );
       });
       console.log('📊 [Report Filter] After category/track/elective filter:', reportStudents.length);
     }
@@ -365,49 +378,11 @@ const AdminStudents: React.FC = () => {
     return reportStudents.map(student => {
       console.log('👤 [Report] Processing student:', student.name, 'ID:', student.id);
       
-      // Get student's electives
+      // Get current-semester electives matching the selected report filters
       const allStudentElectives = getStudentElectives(student.id);
-      
-      // Filter electives to show only those for the student's current semester
-      let studentElectivesData = allStudentElectives.filter(se => se.semester === student.semester);
-      
-      // Apply category/track/elective filter to the export data
-      if (reportFilters.elective) {
-        studentElectivesData = studentElectivesData.filter(se => se.electiveId === reportFilters.elective);
-      } else {
-        // Apply category filter first (if selected)
-        if (reportFilters.category) {
-          console.log('🔍 [Report] Filtering by category:', reportFilters.category);
-          const categoryTracks = getTracksByCategory(reportFilters.category);
-          const categoryTrackNames = categoryTracks.map(t => t.name);
-          console.log('  🏷️ Category tracks:', categoryTrackNames);
-          
-          studentElectivesData = studentElectivesData.filter(se => {
-            const elective = electives.find(e => e.id === se.electiveId);
-            if (!elective) {
-              console.log(`  ❌ Elective not found for ID: ${se.electiveId}`);
-              return false;
-            }
-            
-            // Check if elective's track matches category tracks
-            const trackMatches = categoryTrackNames.includes(elective.track);
-            console.log(`  ✓ Elective: ${elective.name}, Track: ${elective.track}, Match: ${trackMatches}`);
-            return trackMatches;
-          });
-        }
-        
-        // Then apply track filter (if selected) - this works with or without category filter
-        if (reportFilters.track) {
-          console.log('🔍 [Report] Further filtering by track:', reportFilters.track);
-          studentElectivesData = studentElectivesData.filter(se => {
-            const match = se.track === reportFilters.track;
-            if (!match) {
-              console.log(`  ❌ Elective track "${se.track}" does not match selected track "${reportFilters.track}"`);
-            }
-            return match;
-          });
-        }
-      }
+      const studentElectivesData = allStudentElectives.filter(selection =>
+        selectionMatchesReportFilters(student, selection)
+      );
       
       console.log('📝 [Report] Student electives found (current semester):', studentElectivesData.length);
       console.log('📝 [Report] All semesters electives:', allStudentElectives.length);
@@ -492,7 +467,10 @@ const AdminStudents: React.FC = () => {
         reportFilters.department && `Department: ${reportFilters.department}`,
         reportFilters.semester && `Semester: ${reportFilters.semester}`,
         reportFilters.sessionYear && `Session Year: ${reportFilters.sessionYear}`,
-        sectionDisplay
+        sectionDisplay,
+        reportFilters.category && `Category: ${reportFilters.category}`,
+        reportFilters.track && `Track: ${reportFilters.track}`,
+        reportFilters.elective && `Elective: ${electives.find(e => e.id === reportFilters.elective)?.name || reportFilters.elective}`
       ].filter(Boolean);
       
       const pdfContent = [
@@ -506,7 +484,7 @@ const AdminStudents: React.FC = () => {
         'STUDENT DATA:',
         '',
         ...data.map((student, index) => [
-          `${index + 1}. ${student.Name} (${student['Roll No']})`,
+          `${index + 1}. ${student.Name} (${student['Registration No']})`,
           `   Department: ${student.Department} | Semester: ${student.Semester} | Session Year: ${student['Session Year']} | Section: ${student.Section}`,
           `   Email: ${student.Email}`,
           `   Primary Track: ${student['Primary Track']}`,
@@ -1072,7 +1050,8 @@ const AdminStudents: React.FC = () => {
                       value={reportFilters.semester}
                       onChange={(e) => setReportFilters(prev => ({ 
                         ...prev, 
-                        semester: e.target.value
+                        semester: e.target.value,
+                        elective: ''
                       }))}
                       className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                     >
@@ -1176,7 +1155,7 @@ const AdminStudents: React.FC = () => {
                       value={reportFilters.category}
                       onChange={(e) => setReportFilters(prev => ({ 
                         ...prev, 
-                        category: e.target.value as 'Departmental' | 'Open' | 'Humanities' | '',
+                        category: e.target.value,
                         track: '', // Reset dependent filters
                         elective: ''
                       }))}
@@ -1205,8 +1184,8 @@ const AdminStudents: React.FC = () => {
                       disabled={!reportFilters.category}
                     >
                       <option value="">All Tracks</option>
-                      {reportFilters.category && getTracksByCategory(reportFilters.category).map(track => (
-                        <option key={track.id} value={track.name}>{track.name}</option>
+                      {reportFilters.category && getReportTracksByCategory(reportFilters.category).map(track => (
+                        <option key={track} value={track}>{track}</option>
                       ))}
                     </select>
                     {!reportFilters.category && (
@@ -1228,23 +1207,10 @@ const AdminStudents: React.FC = () => {
                       <option value="">All Electives</option>
                       {reportFilters.track && electives
                         .filter(e => {
-                          // Filter by track
                           const trackMatch = e.track === reportFilters.track;
-                          // Also filter by semester if selected
                           const semesterMatch = reportFilters.semester ? e.semester.toString() === reportFilters.semester : true;
-                          // Filter by category (PE1 vs PE2) based on elective code
-                          let categoryMatch = true;
-                          if (e.code && (reportFilters.category === 'Program_Elective1' || reportFilters.category === 'Program_Elective2')) {
-                            if (reportFilters.category === 'Program_Elective1') {
-                              categoryMatch = e.code.endsWith('311') || e.code.endsWith('312') || 
-                                            e.code.endsWith('313') || e.code.endsWith('314') || 
-                                            e.code.endsWith('315');
-                            } else if (reportFilters.category === 'Program_Elective2') {
-                              categoryMatch = e.code.endsWith('316') || e.code.endsWith('317') || 
-                                            e.code.endsWith('318') || e.code.endsWith('319') || 
-                                            e.code.endsWith('320');
-                            }
-                          }
+                          const categoryMatch = !reportFilters.category ||
+                            electiveMatchesReportCategory(e, reportFilters.category);
                           return trackMatch && semesterMatch && categoryMatch;
                         })
                         .map(elective => (
@@ -1312,7 +1278,7 @@ const AdminStudents: React.FC = () => {
                       </span>
                     </div>
                   )}
-                  {!reportFilters.department && !reportFilters.semester && (!reportFilters.section || (Array.isArray(reportFilters.section) && reportFilters.section.length === 0)) && !reportFilters.category && !reportFilters.track && !reportFilters.elective && (
+                  {!reportFilters.department && !reportFilters.semester && !reportFilters.sessionYear && (!reportFilters.section || (Array.isArray(reportFilters.section) && reportFilters.section.length === 0)) && !reportFilters.category && !reportFilters.track && !reportFilters.elective && (
                     <div className="text-gray-600 text-center">All students (no filters applied)</div>
                   )}
                 </div>

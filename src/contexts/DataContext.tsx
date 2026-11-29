@@ -585,6 +585,7 @@ export interface StudentElective {
   dateSelected: string;
   enrolledAt?: string;
   track: string;
+  category?: string[];
   feedback?: {
     rating: number;
     comment?: string;

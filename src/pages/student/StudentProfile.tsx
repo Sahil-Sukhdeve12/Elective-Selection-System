@@ -4,6 +4,8 @@ import { useData } from '../../contexts/DataContext';
 import { useNotifications } from '../../contexts/NotificationContext';
 import { User, Mail, Phone, Save, Building, CreditCard } from 'lucide-react';
 
+const DEFAULT_SESSION_YEAR = '2025-26';
+
 const StudentProfile: React.FC = () => {
   const { user, updateProfile } = useAuth();
   const { getAvailableDepartments, getAvailableSemesters, getAvailableSessionYears } = useData();
@@ -16,7 +18,7 @@ const StudentProfile: React.FC = () => {
     mobile: user?.mobile || '',
     department: user?.department || '',
     semester: user?.semester || 5,
-    sessionYear: user?.sessionYear || '',
+    sessionYear: user?.sessionYear || DEFAULT_SESSION_YEAR,
     section: user?.section || ''
   });
   const [loading, setLoading] = useState(false);
@@ -117,7 +119,7 @@ const StudentProfile: React.FC = () => {
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-600">Session Year:</span>
-                <span className="font-medium text-gray-900">{user.sessionYear || 'Not specified'}</span>
+                <span className="font-medium text-gray-900">{user.sessionYear || DEFAULT_SESSION_YEAR}</span>
               </div>
             </div>
           </div>
