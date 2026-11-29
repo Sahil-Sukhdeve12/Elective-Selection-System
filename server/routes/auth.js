@@ -56,7 +56,7 @@ router.post('/init-admin', async (req, res) => {
 // Register user
 router.post('/register', async (req, res) => {
   try {
-    const { name, email, password, role, department, semester, rollNumber, rollNo, section, mobile, registrationNumber } = req.body;
+    const { name, email, password, role, department, semester, sessionYear, rollNumber, rollNo, section, mobile, registrationNumber } = req.body;
 
     // Use rollNumber if provided, otherwise fallback to rollNo or registrationNumber for backward compatibility
     const finalRollNumber = rollNumber || rollNo || registrationNumber;
@@ -66,9 +66,15 @@ router.post('/register', async (req, res) => {
       return res.status(400).json({ message: 'Name, email, and password are required' });
     }
 
-    if (role === 'student' && (!finalRollNumber || !department || !semester)) {
+    if (role === 'student' && (
+      !finalRollNumber ||
+      !department ||
+      !semester ||
+      typeof sessionYear !== 'string' ||
+      !sessionYear.trim()
+    )) {
       return res.status(400).json({ 
-        message: 'Roll number, department, and semester are required for students' 
+        message: 'Roll number, department, semester, and session year are required for students'
       });
     }
 
@@ -103,6 +109,7 @@ router.post('/register', async (req, res) => {
       rollNumber: role === 'student' ? finalRollNumber : undefined,
       department: role === 'student' ? department : undefined,
       semester: role === 'student' ? semester : undefined,
+      sessionYear: role === 'student' ? sessionYear.trim() : undefined,
       section: role === 'student' ? section : undefined,
       mobile: mobile || undefined
     });
@@ -125,6 +132,7 @@ router.post('/register', async (req, res) => {
         role: user.role,
         department: user.department,
         semester: user.semester,
+        sessionYear: user.sessionYear,
         section: user.section,
         mobile: user.mobile,
         enrollmentNumber: user.enrollmentNumber,
@@ -189,6 +197,7 @@ router.post('/login', async (req, res) => {
         role: user.role,
         department: user.department,
         semester: user.semester,
+        sessionYear: user.sessionYear,
         section: user.section,
         mobile: user.mobile,
         rollNumber: user.rollNumber,
@@ -213,6 +222,7 @@ router.get('/me', auth, async (req, res) => {
         role: user.role,
         department: user.department,
         semester: user.semester,
+        sessionYear: user.sessionYear,
         section: user.section,
         mobile: user.mobile,
         rollNumber: user.rollNumber,
@@ -228,12 +238,13 @@ router.get('/me', auth, async (req, res) => {
 // Update user profile
 router.put('/profile', auth, async (req, res) => {
   try {
-    const { name, department, semester, preferences, isNewUser, rollNo, rollNumber, section, email, mobile } = req.body;
+    const { name, department, semester, sessionYear, preferences, isNewUser, rollNo, rollNumber, section, email, mobile } = req.body;
     const updateData = {};
     if (name) updateData.name = name;
     if (email) updateData.email = email;
     if (department) updateData.department = department;
     if (semester) updateData.semester = semester;
+    if (sessionYear !== undefined) updateData.sessionYear = sessionYear;
     if (section) updateData.section = section;
     if (rollNo) updateData.rollNo = rollNo;
     if (rollNumber) updateData.rollNumber = rollNumber;
@@ -258,6 +269,7 @@ router.put('/profile', auth, async (req, res) => {
         role: user.role,
         department: user.department,
         semester: user.semester,
+        sessionYear: user.sessionYear,
         section: user.section,
         rollNo: user.rollNo,
         rollNumber: user.rollNumber,

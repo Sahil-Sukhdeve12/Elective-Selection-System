@@ -17,6 +17,7 @@ router.get('/', async (req, res) => {
         departments: ['Artificial Intelligence', 'Computer Science', 'Information Technology'],
         sections: ['A', 'B', 'C'],
         semesters: [1, 2, 3, 4, 5, 6, 7, 8],
+        sessionYears: [],
         electiveCategories: ['Program Elective (PEC)', 'Open Elective (OEC)', 'Humanities and Social Sciences (HSMC)', 'Indian Knowledge System (IKS)']
       });
       await config.save();
@@ -27,6 +28,7 @@ router.get('/', async (req, res) => {
         departments: config.departments || [],
         sections: config.sections || [],
         semesters: config.semesters || [],
+        sessionYears: config.sessionYears || [],
         electiveCategories: config.electiveCategories || []
       }
     });
@@ -60,6 +62,9 @@ router.put('/', auth, isAdmin, async (req, res) => {
     if (req.body.semesters !== undefined) {
       config.semesters = req.body.semesters;
     }
+    if (req.body.sessionYears !== undefined) {
+      config.sessionYears = req.body.sessionYears;
+    }
     if (req.body.electiveCategories !== undefined) {
       config.electiveCategories = req.body.electiveCategories;
     }
@@ -72,6 +77,7 @@ router.put('/', auth, isAdmin, async (req, res) => {
         departments: config.departments || [],
         sections: config.sections || [],
         semesters: config.semesters || [],
+        sessionYears: config.sessionYears || [],
         electiveCategories: config.electiveCategories || []
       }
     });

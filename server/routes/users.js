@@ -66,7 +66,7 @@ router.put('/:id', auth, async (req, res) => {
       return res.status(403).json({ message: 'Access denied' });
     }
 
-    const { name, email, department, semester, section, rollNo, rollNumber, preferences, isNewUser } = req.body;
+    const { name, email, department, semester, sessionYear, section, rollNo, rollNumber, preferences, isNewUser } = req.body;
     
     // Check if rollNumber is being changed and if it already exists for another user
     if (rollNumber) {
@@ -87,6 +87,7 @@ router.put('/:id', auth, async (req, res) => {
     if (email) updateData.email = email;
     if (department) updateData.department = department;
     if (semester) updateData.semester = semester;
+    if (sessionYear !== undefined) updateData.sessionYear = sessionYear;
     if (section) updateData.section = section;
     if (rollNo) updateData.rollNo = rollNo;
     if (rollNumber) updateData.rollNumber = rollNumber;

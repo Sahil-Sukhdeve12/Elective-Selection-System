@@ -471,6 +471,7 @@ export interface Student {
   department: string;
   yearOfStudy: number;
   semester: number;
+  sessionYear?: string;
   section?: string;
   cgpa: number;
   completedCredits: number;
@@ -584,6 +585,7 @@ export interface StudentElective {
   dateSelected: string;
   enrolledAt?: string;
   track: string;
+  category?: string[];
   feedback?: {
     rating: number;
     comment?: string;
@@ -657,6 +659,7 @@ interface DataContextType {
   getAvailableDepartments: () => string[];
   getAvailableSections: () => string[];
   getAvailableSemesters: () => number[];
+  getAvailableSessionYears: () => string[];
   getElectiveEnrollmentCount: (electiveId: string) => number;
   isElectiveAvailable: (electiveId: string) => { available: boolean; reason?: string };
   isElectiveSelectionOpen: (electiveId: string) => boolean;
@@ -666,6 +669,8 @@ interface DataContextType {
   removeSection: (section: string) => Promise<boolean>;
   addSemester: (semester: number) => Promise<boolean>;
   removeSemester: (semester: number) => Promise<boolean>;
+  addSessionYear: (sessionYear: string) => Promise<boolean>;
+  removeSessionYear: (sessionYear: string) => Promise<boolean>;
   // Track management functions
   addTrack: (track: Omit<Track, 'id'>) => Promise<boolean>;
   updateTrack: (id: string, updates: Partial<Track>) => Promise<boolean>;
@@ -1213,6 +1218,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [adminDepartments, setAdminDepartments] = useState<string[]>([]);
   const [adminSections, setAdminSections] = useState<string[]>([]);
   const [adminSemesters, setAdminSemesters] = useState<number[]>([]);
+  const [adminSessionYears, setAdminSessionYears] = useState<string[]>([]);
   
   // Alert and feedback system
   const [alertNotifications, setAlertNotifications] = useState<AlertNotification[]>([]);
@@ -1292,6 +1298,9 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (systemConfig.semesters && systemConfig.semesters.length > 0) {
           console.log('   ✅ Setting semesters:', systemConfig.semesters.length);
           setAdminSemesters(systemConfig.semesters);
+        }
+        if (Array.isArray(systemConfig.sessionYears)) {
+          setAdminSessionYears(systemConfig.sessionYears);
         }
         if (systemConfig.electiveCategories && systemConfig.electiveCategories.length > 0) {
           console.log('   ✅ Setting categories:', systemConfig.electiveCategories.length, systemConfig.electiveCategories);
@@ -1377,6 +1386,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
               department: user.department,
               yearOfStudy: Math.ceil((user.semester || 1) / 2),
               semester: user.semester || 1,
+              sessionYear: user.sessionYear,
               section: user.section, // NO FALLBACK - use actual data
               cgpa: user.cgpa || 0,
               completedCredits: user.completedCredits || 0,
@@ -1575,6 +1585,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const storedAdminDepartments = localStorage.getItem('adminDepartments');
     const storedAdminSections = localStorage.getItem('adminSections');
     const storedAdminSemesters = localStorage.getItem('adminSemesters');
+    const storedAdminSessionYears = localStorage.getItem('adminSessionYears');
     const storedTracks = localStorage.getItem('tracks');
     const storedAdminCategories = localStorage.getItem('adminCategories');
     
@@ -1603,6 +1614,10 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (parsed.length > 0) {
         setAdminSemesters(parsed);
       }
+    }
+
+    if (storedAdminSessionYears) {
+      setAdminSessionYears(JSON.parse(storedAdminSessionYears));
     }
 
     if (storedTracks) {
@@ -2123,6 +2138,8 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return semesters.filter(sem => sem > 0).sort((a, b) => a - b);
   };
 
+  const getAvailableSessionYears = (): string[] => [...adminSessionYears].sort();
+
   // Admin management functions for departments
   const addDepartment = async (department: string): Promise<boolean> => {
     if (!department.trim() || adminDepartments.includes(department)) {
@@ -2228,6 +2245,29 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.warn('⚠️ Could not sync semester removal to database:', error);
     }
     
+    return true;
+  };
+
+  const addSessionYear = async (sessionYear: string): Promise<boolean> => {
+    const normalizedSessionYear = sessionYear.trim();
+    if (!normalizedSessionYear || adminSessionYears.includes(normalizedSessionYear)) {
+      return false;
+    }
+    const updatedSessionYears = [...adminSessionYears, normalizedSessionYear].sort();
+    await systemConfigApi.updateConfig({ sessionYears: updatedSessionYears });
+    setAdminSessionYears(updatedSessionYears);
+    localStorage.setItem('adminSessionYears', JSON.stringify(updatedSessionYears));
+    return true;
+  };
+
+  const removeSessionYear = async (sessionYear: string): Promise<boolean> => {
+    if (!adminSessionYears.includes(sessionYear)) {
+      return false;
+    }
+    const updatedSessionYears = adminSessionYears.filter(year => year !== sessionYear);
+    await systemConfigApi.updateConfig({ sessionYears: updatedSessionYears });
+    setAdminSessionYears(updatedSessionYears);
+    localStorage.setItem('adminSessionYears', JSON.stringify(updatedSessionYears));
     return true;
   };
 
@@ -3201,6 +3241,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
               email: user.email,
               department: user.department,
               semester: user.semester,
+              sessionYear: user.sessionYear,
               section: user.section
             };
           });
@@ -3343,6 +3384,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       getAvailableDepartments,
       getAvailableSections,
       getAvailableSemesters,
+      getAvailableSessionYears,
       getElectiveEnrollmentCount,
       isElectiveAvailable,
       addDepartment,
@@ -3351,6 +3393,8 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       removeSection,
       addSemester,
       removeSemester,
+      addSessionYear,
+      removeSessionYear,
       // Track management functions
       addTrack,
       updateTrack,

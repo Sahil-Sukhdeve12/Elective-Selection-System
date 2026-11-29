@@ -13,6 +13,7 @@ export interface User {
   role: 'student' | 'admin';
   department?: string;
   semester?: number;
+  sessionYear?: string;
   section?: string;
   rollNumber?: string;
   mobile?: string;
@@ -36,6 +37,7 @@ export interface RegisterData {
   role: 'student' | 'admin';
   department?: string;
   semester?: number;
+  sessionYear?: string;
   registrationNumber?: string;
   mobile?: string;
   section?: string;
@@ -289,6 +291,7 @@ export interface SystemConfig {
   departments: string[];
   semesters: number[];
   sections: string[];
+  sessionYears: string[];
   electiveCategories: string[];
 }
 

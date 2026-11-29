@@ -1,5 +1,6 @@
 import express from 'express';
 import StudentElective from '../models/StudentElective.js';
+import StudentElectiveSelection from '../models/StudentElectiveSelection.js';
 import { auth, isStudent, isAdmin } from '../middleware/auth.js';
 
 const router = express.Router();
@@ -131,10 +132,41 @@ router.get('/all-selections', auth, isAdmin, async (req, res) => {
         createdAt: sel.createdAt
       };
     });
+
+    const legacySelections = await StudentElectiveSelection.find({})
+      .populate('electiveId', 'name code credits track category electiveCategory semester')
+      .sort({ semester: 1, selectedAt: 1 })
+      .lean();
+    const mappedLegacySelections = legacySelections.map(sel => {
+      const elective = sel.electiveId && typeof sel.electiveId === 'object'
+        ? sel.electiveId
+        : undefined;
+
+      return {
+        _id: sel._id,
+        studentId: String(sel.studentId),
+        electiveId: String(elective?._id || sel.electiveId),
+        semester: sel.semester,
+        track: elective?.track || sel.track || '',
+        category: Array.isArray(sel.category)
+          ? sel.category
+          : sel.category ? [sel.category] : [],
+        status: sel.status || 'selected',
+        selectedAt: sel.selectedAt,
+        createdAt: sel.createdAt
+      };
+    });
+    const uniqueSelections = [...new Map(
+      [...mappedSelections, ...mappedLegacySelections].map(selection => [
+        `${selection.studentId}:${selection.electiveId}:${selection.semester}`,
+        selection
+      ])
+    ).values()];
+
     res.json({
       success: true,
-      selections: mappedSelections,
-      count: mappedSelections.length
+      selections: uniqueSelections,
+      count: uniqueSelections.length
     });
   } catch (error) {
     res.status(500).json({ 

@@ -16,7 +16,8 @@ import notificationRoutes from './routes/notifications.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Load environment variables from config/env folder
+// Load root environment variables first, then support the legacy config/env location.
+dotenv.config({ path: path.join(__dirname, '..', '.env'), quiet: true });
 dotenv.config({ path: path.join(__dirname, '..', 'config', 'env', '.env'), quiet: true });
 
 const app = express();
