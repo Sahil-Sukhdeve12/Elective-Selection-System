@@ -16,6 +16,10 @@ const systemConfigSchema = new mongoose.Schema({
   semesters: [{
     type: Number
   }],
+  sessionYears: [{
+    type: String,
+    trim: true
+  }],
   electiveCategories: [{
     type: String
   }],

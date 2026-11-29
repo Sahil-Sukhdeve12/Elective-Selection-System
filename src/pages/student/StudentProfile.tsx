@@ -6,7 +6,7 @@ import { User, Mail, Phone, Save, Building, CreditCard } from 'lucide-react';
 
 const StudentProfile: React.FC = () => {
   const { user, updateProfile } = useAuth();
-  const { getAvailableDepartments, getAvailableSemesters } = useData();
+  const { getAvailableDepartments, getAvailableSemesters, getAvailableSessionYears } = useData();
   const { addNotification } = useNotifications();
   
   const [formData, setFormData] = useState({
@@ -16,6 +16,7 @@ const StudentProfile: React.FC = () => {
     mobile: user?.mobile || '',
     department: user?.department || '',
     semester: user?.semester || 5,
+    sessionYear: user?.sessionYear || '',
     section: user?.section || ''
   });
   const [loading, setLoading] = useState(false);
@@ -24,6 +25,7 @@ const StudentProfile: React.FC = () => {
 
   const departments = getAvailableDepartments();
   const availableSemesters = getAvailableSemesters();
+  const sessionYears = getAvailableSessionYears();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -112,6 +114,10 @@ const StudentProfile: React.FC = () => {
               <div className="flex justify-between">
                 <span className="text-gray-600">Current Semester:</span>
                 <span className="font-medium text-gray-900">Semester {user.semester}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-600">Session Year:</span>
+                <span className="font-medium text-gray-900">{user.sessionYear || 'Not specified'}</span>
               </div>
             </div>
           </div>
@@ -253,6 +259,28 @@ const StudentProfile: React.FC = () => {
                   >
                     {availableSemesters.map(sem => (
                       <option key={sem} value={sem}>Semester {sem}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="sessionYear" className="block text-sm font-medium text-gray-700 mb-1">
+                    Session Year
+                  </label>
+                  <select
+                    id="sessionYear"
+                    name="sessionYear"
+                    required
+                    value={formData.sessionYear}
+                    onChange={handleChange}
+                    className="block w-full px-3 py-3 border border-gray-300 bg-white rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                  >
+                    <option value="">Select Session Year</option>
+                    {formData.sessionYear && !sessionYears.includes(formData.sessionYear) && (
+                      <option value={formData.sessionYear}>{formData.sessionYear}</option>
+                    )}
+                    {sessionYears.map(sessionYear => (
+                      <option key={sessionYear} value={sessionYear}>{sessionYear}</option>
                     ))}
                   </select>
                 </div>

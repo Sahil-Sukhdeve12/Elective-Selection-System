@@ -6,6 +6,7 @@ import { Search, Download, Users, FileText, CheckCircle, Filter, X, RefreshCw, C
 interface ReportFilters {
   department: string;
   semester: string;
+  sessionYear: string;
   section: string | string[]; // Support both string and array for backward compatibility
   category: 'Departmental' | 'Open' | 'Humanities' | '';
   track: string;
@@ -22,6 +23,7 @@ const AdminStudents: React.FC = () => {
     getAvailableDepartments,
     getAvailableSections,
     getAvailableSemesters,
+    getAvailableSessionYears,
     getTracksByCategory,
     getAvailableCategories,
     refreshUsers
@@ -42,6 +44,7 @@ const AdminStudents: React.FC = () => {
   const [reportFilters, setReportFilters] = useState<ReportFilters>({
     department: '',
     semester: '',
+    sessionYear: '',
     section: '',
     category: '',
     track: '',
@@ -105,6 +108,10 @@ const AdminStudents: React.FC = () => {
   const departments = getAvailableDepartments();
   const sections = getAvailableSections();
   const semesters = getAvailableSemesters();
+  const sessionYears = [...new Set([
+    ...getAvailableSessionYears(),
+    ...allStudents.map(student => student.sessionYear).filter((year): year is string => Boolean(year))
+  ])].sort();
   const categories = getAvailableCategories();
 
   const filteredStudents = useMemo(() => {
@@ -272,6 +279,11 @@ const AdminStudents: React.FC = () => {
       reportStudents = reportStudents.filter(s => s.semester.toString() === reportFilters.semester);
       console.log('📊 [Report Filter] After semester filter:', reportStudents.length);
     }
+
+    if (reportFilters.sessionYear) {
+      reportStudents = reportStudents.filter(s => s.sessionYear === reportFilters.sessionYear);
+      console.log('📊 [Report Filter] After session year filter:', reportStudents.length);
+    }
     
     // Filter by section
     if (reportFilters.section) {
@@ -432,6 +444,7 @@ const AdminStudents: React.FC = () => {
         'Email': student.email,
         'Department': student.department,
         'Semester': student.semester,
+        'Session Year': student.sessionYear || 'Not specified',
         'Section': student.section || 'Not Assigned',
         'Primary Track': primaryTrack,
         'All Track(s)': studentTracks || 'No track selected',
@@ -447,7 +460,7 @@ const AdminStudents: React.FC = () => {
     const sectionStr = Array.isArray(reportFilters.section) 
       ? (reportFilters.section.length > 0 ? reportFilters.section.join('-') : 'all-sections')
       : (reportFilters.section || 'all-sections');
-    const fileName = `students_report_${reportFilters.department || 'all-depts'}_${reportFilters.semester || 'all-sems'}_${sectionStr}_${reportFilters.category || 'all-categories'}_${new Date().toISOString().split('T')[0]}`;
+    const fileName = `students_report_${reportFilters.department || 'all-depts'}_${reportFilters.semester || 'all-sems'}_${reportFilters.sessionYear || 'all-years'}_${sectionStr}_${reportFilters.category || 'all-categories'}_${new Date().toISOString().split('T')[0]}`;
     
     if (format === 'excel') {
       const csvHeaders = Object.keys(data[0] || {}).join(',');
@@ -478,6 +491,7 @@ const AdminStudents: React.FC = () => {
       const filterInfo = [
         reportFilters.department && `Department: ${reportFilters.department}`,
         reportFilters.semester && `Semester: ${reportFilters.semester}`,
+        reportFilters.sessionYear && `Session Year: ${reportFilters.sessionYear}`,
         sectionDisplay
       ].filter(Boolean);
       
@@ -493,7 +507,7 @@ const AdminStudents: React.FC = () => {
         '',
         ...data.map((student, index) => [
           `${index + 1}. ${student.Name} (${student['Roll No']})`,
-          `   Department: ${student.Department} | Semester: ${student.Semester} | Section: ${student.Section}`,
+          `   Department: ${student.Department} | Semester: ${student.Semester} | Session Year: ${student['Session Year']} | Section: ${student.Section}`,
           `   Email: ${student.Email}`,
           `   Primary Track: ${student['Primary Track']}`,
           `   All Tracks: ${student['All Track(s)']}`,
@@ -539,6 +553,7 @@ const AdminStudents: React.FC = () => {
         'Email': student.email,
         'Department': student.department,
         'Semester': student.semester,
+        'Session Year': student.sessionYear || 'Not specified',
         'Section': student.section || 'Not Assigned',
         'Primary Track': primaryTrack,
         'All Track(s)': studentTracks || 'No track selected',
@@ -1019,7 +1034,7 @@ const AdminStudents: React.FC = () => {
               </div>
               
               <p className="text-gray-600 mb-6">
-                Create detailed reports with advanced filtering options by department, category, track, and specific electives.
+                Create detailed reports with advanced filtering options by department, session year, category, track, and specific electives.
               </p>
               
               {/* Report Filters */}
@@ -1064,6 +1079,26 @@ const AdminStudents: React.FC = () => {
                       <option value="">All Semesters</option>
                       {semesters.map(sem => (
                         <option key={sem} value={sem}>Semester {sem}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Session Year Filter */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Session Year Filter
+                    </label>
+                    <select
+                      value={reportFilters.sessionYear}
+                      onChange={(e) => setReportFilters(prev => ({
+                        ...prev,
+                        sessionYear: e.target.value
+                      }))}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                      <option value="">All Session Years</option>
+                      {sessionYears.map(sessionYear => (
+                        <option key={sessionYear} value={sessionYear}>{sessionYear}</option>
                       ))}
                     </select>
                   </div>
@@ -1243,6 +1278,12 @@ const AdminStudents: React.FC = () => {
                       <span className="font-medium text-gray-900">Semester {reportFilters.semester}</span>
                     </div>
                   )}
+                  {reportFilters.sessionYear && (
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Session Year:</span>
+                      <span className="font-medium text-gray-900">{reportFilters.sessionYear}</span>
+                    </div>
+                  )}
                   {reportFilters.section && (Array.isArray(reportFilters.section) ? reportFilters.section.length > 0 : reportFilters.section) && (
                     <div className="flex justify-between">
                       <span className="text-gray-600">Section{Array.isArray(reportFilters.section) && reportFilters.section.length > 1 ? 's' : ''}:</span>
@@ -1306,7 +1347,7 @@ const AdminStudents: React.FC = () => {
 
               <div className="flex justify-between items-center mt-6">
                 <button
-                  onClick={() => setReportFilters({ department: '', semester: '', section: '', category: '', track: '', elective: '' })}
+                  onClick={() => setReportFilters({ department: '', semester: '', sessionYear: '', section: '', category: '', track: '', elective: '' })}
                   className="text-blue-600 hover:text-blue-500 text-sm font-medium"
                 >
                   Clear All Filters

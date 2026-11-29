@@ -47,6 +47,7 @@ interface RegisterUserData {
   role: 'student' | 'admin';           // User role for access control
   department?: string;                  // Academic department (for students)
   semester?: number;                    // Current semester (for students)
+  sessionYear?: string;                 // Academic session year (for students)
   registrationNumber?: string;          // Registration Number (for students)
   mobile?: string;                      // Mobile phone number
   section?: string;                     // Section (for students)
@@ -177,6 +178,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         role: userData.role,
         department: userData.department,
         semester: userData.semester,
+        sessionYear: userData.sessionYear,
         registrationNumber: userData.registrationNumber,
         mobile: userData.mobile,
         section: userData.section

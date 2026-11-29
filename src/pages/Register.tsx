@@ -13,6 +13,7 @@ const Register: React.FC = () => {
     confirmPassword: '',
     department: '',
     semester: 5,
+    sessionYear: '',
     section: '',
     mobile: '',
     registrationNumber: '',
@@ -20,7 +21,7 @@ const Register: React.FC = () => {
   });
   const [loading, setLoading] = useState(false);
   const { register } = useAuth();
-  const { getAvailableDepartments, getAvailableSections, getAvailableSemesters } = useData();
+  const { getAvailableDepartments, getAvailableSections, getAvailableSemesters, getAvailableSessionYears } = useData();
   const { addNotification } = useNotifications();
   const navigate = useNavigate();
 
@@ -28,6 +29,7 @@ const Register: React.FC = () => {
   const departments = getAvailableDepartments();
   const sections = getAvailableSections();
   const semesters = getAvailableSemesters();
+  const sessionYears = getAvailableSessionYears();
 
   // Fallback departments if none are configured
   const fallbackDepartments = [
@@ -304,6 +306,27 @@ const Register: React.FC = () => {
                     />
                   </div>
                 </div>
+              </div>
+
+              <div>
+                <label htmlFor="sessionYear" className="block text-sm font-medium text-gray-700 dark:text-gray-200">
+                  Session Year *
+                </label>
+                <select
+                  id="sessionYear"
+                  name="sessionYear"
+                  required
+                  value={formData.sessionYear}
+                  onChange={handleChange}
+                  className="mt-1 block w-full px-3 py-3 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                >
+                  <option value="">
+                    {sessionYears.length > 0 ? 'Select Session Year' : 'No session years configured'}
+                  </option>
+                  {sessionYears.map(sessionYear => (
+                    <option key={sessionYear} value={sessionYear}>{sessionYear}</option>
+                  ))}
+                </select>
               </div>
 
               <div>

@@ -46,6 +46,10 @@ const userSchema = new mongoose.Schema({
     min: 1,
     max: 8
   },
+  sessionYear: {
+    type: String,
+    trim: true
+  },
   isNewUser: {
     type: Boolean,
     default: true
