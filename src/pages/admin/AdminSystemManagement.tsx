@@ -8,6 +8,7 @@ const AdminSystemManagement: React.FC = () => {
     getAvailableDepartments,
     getAvailableSections,
     getAvailableSemesters,
+    getAvailableSessionYears,
     getAvailableCategories,
     addTrack,
     updateTrack,
@@ -18,12 +19,14 @@ const AdminSystemManagement: React.FC = () => {
     removeSection,
     addSemester,
     removeSemester,
+    addSessionYear,
+    removeSessionYear,
     addCategory,
     updateCategory,
     removeCategory
   } = useData();
 
-  const [activeTab, setActiveTab] = useState<'tracks' | 'categories' | 'departments' | 'sections' | 'semesters' | 'elective-limits'>('tracks');
+  const [activeTab, setActiveTab] = useState<'tracks' | 'categories' | 'departments' | 'sections' | 'semesters' | 'session-years' | 'elective-limits'>('tracks');
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingItem, setEditingItem] = useState<string | null>(null);
   const [editingCategory, setEditingCategory] = useState<string | null>(null);
@@ -46,6 +49,7 @@ const AdminSystemManagement: React.FC = () => {
   const [newDepartment, setNewDepartment] = useState('');
   const [newSection, setNewSection] = useState('');
   const [newSemester, setNewSemester] = useState(5);
+  const [newSessionYear, setNewSessionYear] = useState('');
   const [newCategory, setNewCategory] = useState(''); // Changed to string to allow custom input
 
   // Elective limit form state
@@ -69,6 +73,7 @@ const AdminSystemManagement: React.FC = () => {
   const departments = getAvailableDepartments();
   const sections = getAvailableSections();
   const semesters = getAvailableSemesters();
+  const sessionYears = getAvailableSessionYears();
   const categories = getAvailableCategories();
 
   // Fetch elective limits
@@ -197,6 +202,29 @@ const AdminSystemManagement: React.FC = () => {
     }
   };
 
+  const handleAddSessionYear = async () => {
+    if (newSessionYear.trim()) {
+      try {
+        const success = await addSessionYear(newSessionYear);
+        if (success) {
+          setNewSessionYear('');
+        } else {
+          alert('Session year already exists or is invalid!');
+        }
+      } catch (error) {
+        alert(error instanceof Error ? `Could not save session year: ${error.message}` : 'Could not save session year.');
+      }
+    }
+  };
+
+  const handleRemoveSessionYear = async (sessionYear: string) => {
+    try {
+      await removeSessionYear(sessionYear);
+    } catch (error) {
+      alert(error instanceof Error ? `Could not remove session year: ${error.message}` : 'Could not remove session year.');
+    }
+  };
+
   const handleUpdateCategory = useCallback(async (oldCategory: string) => {
     const categoryName = editedCategoryName.trim();
     
@@ -264,7 +292,7 @@ const AdminSystemManagement: React.FC = () => {
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white">System Management</h1>
           <p className="text-gray-600 dark:text-gray-400 mt-2">
-            Manage tracks, categories, departments, sections, and semesters
+            Manage tracks, categories, departments, sections, semesters, and session years
           </p>
         </div>
 
@@ -278,6 +306,7 @@ const AdminSystemManagement: React.FC = () => {
                 { id: 'departments', label: 'Departments', icon: Settings },
                 { id: 'sections', label: 'Sections', icon: Settings },
                 { id: 'semesters', label: 'Semesters', icon: Settings },
+                { id: 'session-years', label: 'Session Years', icon: Settings },
                 { id: 'elective-limits', label: 'Elective Limits', icon: Settings }
               ].map((tab) => {
                 const Icon = tab.icon;
@@ -285,7 +314,7 @@ const AdminSystemManagement: React.FC = () => {
                   <button
                     key={tab.id}
                     onClick={() => {
-                      setActiveTab(tab.id as 'tracks' | 'categories' | 'departments' | 'sections' | 'semesters' | 'elective-limits');
+                      setActiveTab(tab.id as 'tracks' | 'categories' | 'departments' | 'sections' | 'semesters' | 'session-years' | 'elective-limits');
                       setShowAddForm(false);
                       setEditingItem(null);
                     }}
@@ -694,6 +723,58 @@ const AdminSystemManagement: React.FC = () => {
                           onClick={() => {
                             if (window.confirm(`Are you sure you want to remove Semester ${semester}?`)) {
                               removeSemester(semester);
+                            }
+                          }}
+                          className="p-1 text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Session Year Management */}
+            {activeTab === 'session-years' && (
+              <div>
+                <div className="flex justify-between items-center mb-6">
+                  <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Session Year Management</h2>
+                  <div className="flex gap-3">
+                    <input
+                      type="text"
+                      value={newSessionYear}
+                      onChange={(e) => setNewSessionYear(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          void handleAddSessionYear();
+                        }
+                      }}
+                      placeholder="e.g. 2025-2026"
+                      className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-600 dark:text-white"
+                    />
+                    <button
+                      onClick={() => void handleAddSessionYear()}
+                      disabled={!newSessionYear.trim()}
+                      className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+                    >
+                      <Plus className="w-4 h-4" />
+                      Add Session Year
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {sessionYears.map((sessionYear) => (
+                    <div key={sessionYear} className="border border-gray-200 dark:border-gray-600 rounded-lg p-4">
+                      <div className="flex items-center justify-between">
+                        <span className="text-gray-900 dark:text-white font-medium">{sessionYear}</span>
+                        <button
+                          onClick={() => {
+                            if (window.confirm(`Are you sure you want to remove session year ${sessionYear}?`)) {
+                              void handleRemoveSessionYear(sessionYear);
                             }
                           }}
                           className="p-1 text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
