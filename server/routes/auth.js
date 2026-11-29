@@ -13,7 +13,7 @@ router.post('/init-admin', async (req, res) => {
     const adminExists = await User.findOne({ role: 'admin' });
     
     if (adminExists) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         success: false, 
         message: 'Admin user already exists',
         admin: {
