@@ -81,7 +81,7 @@ const AdminStudents: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Debug: Log students data on mount and when it changes
+  // Debug: Log students data on mount and when it changes[]
   useEffect(() => {
     console.log('👥 [AdminStudents] Students loaded:', students.length);
     console.log('📊 [AdminStudents] Section distribution:', 
