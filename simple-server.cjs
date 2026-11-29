@@ -53,6 +53,7 @@ const userSchema = new mongoose.Schema({
   studentId: String,
   department: { type: String, index: true }, // Fast department filtering
   semester: { type: Number, index: true }, // Fast semester filtering
+  sessionYear: { type: String, trim: true },
   rollNo: String,
   rollNumber: { type: String, sparse: true, unique: true }, // Unique roll numbers
   mobile: String,
@@ -135,6 +136,19 @@ studentElectiveSelectionSchema.index({ studentId: 1, electiveId: 1, semester: 1 
 
 const StudentElectiveSelection = mongoose.model('StudentElectiveSelection', studentElectiveSelectionSchema);
 
+const studentElectiveSchema = new mongoose.Schema({
+  student: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  elective: { type: mongoose.Schema.Types.ObjectId, ref: 'Elective', required: true },
+  semester: { type: Number, required: true, min: 1, max: 8 },
+  track: { type: String, required: true },
+  status: { type: String, enum: ['selected', 'completed', 'dropped'], default: 'selected' },
+  selectedAt: { type: Date, default: Date.now }
+}, {
+  collection: 'studentelectives'
+});
+
+const StudentElective = mongoose.model('StudentElective', studentElectiveSchema);
+
 // Track schema
 const trackSchema = new mongoose.Schema({
   name: String,
@@ -166,9 +180,11 @@ const ElectiveLimit = mongoose.model('ElectiveLimit', electiveLimitSchema);
 
 // System Config schema
 const systemConfigSchema = new mongoose.Schema({
+  configId: { type: String, default: 'main', unique: true },
   departments: [String],
   semesters: [Number],
   sections: [String],
+  sessionYears: [String],
   electiveCategories: [String],
   updatedAt: { type: Date, default: Date.now }
 });
@@ -368,6 +384,7 @@ app.post('/api/auth/login', async (req, res) => {
         role: user.role,
         department: user.department,
         semester: user.semester,
+        sessionYear: user.sessionYear,
         section: user.section,
         mobile: user.mobile,
         rollNo: user.rollNo,
@@ -383,7 +400,7 @@ app.post('/api/auth/login', async (req, res) => {
 // Register endpoint
 app.post('/api/auth/register', async (req, res) => {
   try {
-    const { name, email, password, role, department, semester, registrationNumber, mobile, section } = req.body;
+    const { name, email, password, role, department, semester, sessionYear, registrationNumber, mobile, section } = req.body;
 
     
 
@@ -392,10 +409,9 @@ app.post('/api/auth/register', async (req, res) => {
       return res.status(400).json({ error: 'Name, email, and password are required' });
     }
 
-    if (role === 'student' && (!department || !semester || !registrationNumber)) {
-      
+    if (role === 'student' && (!department || !semester || !registrationNumber || typeof sessionYear !== 'string' || !sessionYear.trim())) {
       return res.status(400).json({ 
-        error: 'Department, semester, and class roll number are required for students' 
+        error: 'Department, semester, session year, and class roll number are required for students'
       });
     }
 
@@ -424,6 +440,7 @@ app.post('/api/auth/register', async (req, res) => {
       role: role || 'student',
       department: role === 'student' ? department : undefined,
       semester: role === 'student' ? semester : undefined,
+      sessionYear: role === 'student' ? sessionYear.trim() : undefined,
       rollNumber: role === 'student' ? registrationNumber : undefined,
       mobile: role === 'student' ? mobile : undefined,
       section: role === 'student' ? section : undefined
@@ -448,6 +465,7 @@ app.post('/api/auth/register', async (req, res) => {
         role: newUser.role,
         department: newUser.department,
         semester: newUser.semester,
+        sessionYear: newUser.sessionYear,
         rollNumber: newUser.rollNumber,
         mobile: newUser.mobile,
         section: newUser.section
@@ -793,6 +811,7 @@ app.get('/api/auth/me', authenticateToken, async (req, res) => {
         role: user.role,
         department: user.department,
         semester: user.semester,
+        sessionYear: user.sessionYear,
         section: user.section,
         mobile: user.mobile,
         rollNo: user.rollNo,
@@ -826,6 +845,7 @@ app.get('/api/auth/profile', authenticateToken, async (req, res) => {
       role: user.role,
       department: user.department,
       semester: user.semester,
+      sessionYear: user.sessionYear,
       rollNo: user.rollNo,
       rollNumber: user.rollNumber,
       mobile: user.mobile,
@@ -848,6 +868,7 @@ app.put('/api/auth/profile', authenticateToken, async (req, res) => {
       name, 
       department, 
       semester, 
+      sessionYear,
       rollNo, 
       rollNumber, 
       mobile, 
@@ -860,6 +881,7 @@ app.put('/api/auth/profile', authenticateToken, async (req, res) => {
     if (name !== undefined) updateData.name = name;
     if (department !== undefined) updateData.department = department;
     if (semester !== undefined) updateData.semester = semester;
+    if (sessionYear !== undefined) updateData.sessionYear = sessionYear;
     if (rollNo !== undefined) updateData.rollNo = rollNo;
     if (rollNumber !== undefined) updateData.rollNumber = rollNumber;
     if (mobile !== undefined) updateData.mobile = mobile;
@@ -899,6 +921,7 @@ app.put('/api/auth/profile', authenticateToken, async (req, res) => {
         role: user.role,
         department: user.department,
         semester: user.semester,
+        sessionYear: user.sessionYear,
         rollNo: user.rollNo,
         rollNumber: user.rollNumber,
         mobile: user.mobile,
@@ -929,6 +952,7 @@ app.get('/api/users', async (req, res) => {
         rollNumber: user.rollNumber,
         department: user.department,
         semester: user.semester,
+        sessionYear: user.sessionYear,
         section: user.section, // ✅ FIXED: Added section field
         mobile: user.mobile,
         profile: user.profile,
@@ -965,7 +989,10 @@ app.delete('/api/auth/users/:id', authenticateToken, async (req, res) => {
 
     // Also delete related student electives if user was a student
     if (deletedUser.role === 'student') {
-      await StudentElective.deleteMany({ studentId: id });
+      await Promise.all([
+        StudentElective.deleteMany({ student: id }),
+        StudentElectiveSelection.deleteMany({ studentId: id })
+      ]);
     }
 
     
@@ -1420,43 +1447,76 @@ app.get('/api/student/all-selections', authenticateToken, async (req, res) => {
       });
     }
 
-    const selections = await StudentElectiveSelection.find({})
-      .populate('electiveId', 'name code credits track category')
-      .populate('studentId', 'name email rollNumber department semester section')
-      .sort({ semester: 1, selectedAt: -1 });
-    
-    
-    
+    const [currentSelections, legacySelections] = await Promise.all([
+      StudentElective.find({})
+        .populate('elective', 'name code credits track category electiveCategory semester')
+        .populate('student', 'name email rollNumber department semester section')
+        .sort({ semester: 1, selectedAt: 1 })
+        .lean(),
+      StudentElectiveSelection.find({})
+        .populate('electiveId', 'name code credits track category electiveCategory semester')
+        .sort({ semester: 1, selectedAt: 1 })
+        .lean()
+    ]);
+
+    const mappedCurrentSelections = currentSelections.map(selection => {
+      const student = selection.student && typeof selection.student === 'object'
+        ? selection.student
+        : undefined;
+      const elective = selection.elective && typeof selection.elective === 'object'
+        ? selection.elective
+        : undefined;
+
+      return {
+        _id: selection._id,
+        studentId: String(student?._id || selection.student),
+        electiveId: String(elective?._id || selection.elective),
+        semester: selection.semester,
+        track: selection.track || elective?.track || '',
+        category: Array.isArray(elective?.category) ? elective.category : [],
+        status: selection.status || 'selected',
+        selectedAt: selection.selectedAt,
+        createdAt: selection.createdAt,
+        studentName: student?.name,
+        studentEmail: student?.email,
+        studentRollNumber: student?.rollNumber,
+        studentDepartment: student?.department,
+        studentSemester: student?.semester,
+        studentSection: student?.section
+      };
+    });
+
+    const mappedLegacySelections = legacySelections.map(selection => {
+      const elective = selection.electiveId && typeof selection.electiveId === 'object'
+        ? selection.electiveId
+        : undefined;
+
+      return {
+        _id: selection._id,
+        studentId: String(selection.studentId),
+        electiveId: String(elective?._id || selection.electiveId),
+        semester: selection.semester,
+        track: elective?.track || selection.track || '',
+        category: Array.isArray(selection.category)
+          ? selection.category
+          : selection.category ? [selection.category] : [],
+        status: selection.status || 'selected',
+        selectedAt: selection.selectedAt,
+        createdAt: selection.createdAt
+      };
+    });
+
+    const selections = [...new Map(
+      [...mappedCurrentSelections, ...mappedLegacySelections].map(selection => [
+        `${selection.studentId}:${selection.electiveId}:${selection.semester}`,
+        selection
+      ])
+    ).values()];
+
     res.json({
       success: true,
       count: selections.length,
-      selections: selections.map(selection => {
-        // Extract IDs as strings
-        const studentId = selection.studentId?._id 
-          ? selection.studentId._id.toString() 
-          : (selection.studentId || '').toString();
-        const electiveId = selection.electiveId?._id 
-          ? selection.electiveId._id.toString() 
-          : (selection.electiveId || '').toString();
-        const track = selection.electiveId?.track || '';
-        
-        return {
-          _id: selection._id.toString(),
-          studentId: studentId,
-          electiveId: electiveId,
-          semester: selection.semester,
-          track: track, // ✅ Added track field from populated elective
-          category: selection.category,
-          status: selection.status,
-          selectedAt: selection.selectedAt || selection.createdAt,
-          studentName: selection.studentId?.name,
-          studentEmail: selection.studentId?.email,
-          studentRollNumber: selection.studentId?.rollNumber,
-          studentDepartment: selection.studentId?.department,
-          studentSemester: selection.studentId?.semester,
-          studentSection: selection.studentId?.section
-        };
-      })
+      selections
     });
   } catch (error) {
     
@@ -2021,10 +2081,18 @@ app.get('/api/system-config', async (req, res) => {
         departments: allDepartments.length > 0 ? allDepartments : ['Artificial Intelligence'],
         semesters: semesters.length > 0 ? semesters : [1, 2, 3, 4, 5, 6, 7, 8],
         sections: sections.length > 0 ? sections : ['A'],
+        sessionYears: [...new Set(students.map(student => student.sessionYear).filter(Boolean))],
         electiveCategories: categories.length > 0 ? categories : ['Professional Elective', 'Open Elective']
       });
       await config.save();
       
+    }
+
+    let sessionYears = config.sessionYears || [];
+    if (sessionYears.length === 0) {
+      sessionYears = (await User.distinct('sessionYear', { role: 'student' }))
+        .filter(Boolean)
+        .sort();
     }
 
     res.json({
@@ -2033,6 +2101,7 @@ app.get('/api/system-config', async (req, res) => {
         departments: config.departments,
         semesters: config.semesters,
         sections: config.sections,
+        sessionYears,
         electiveCategories: config.electiveCategories
       }
     });
@@ -2052,7 +2121,7 @@ app.put('/api/system-config', authenticateToken, async (req, res) => {
       return res.status(403).json({ error: 'Admin access required' });
     }
 
-    const { departments, semesters, sections, electiveCategories } = req.body;
+    const { departments, semesters, sections, sessionYears, electiveCategories } = req.body;
 
     let config = await SystemConfig.findOne();
     
@@ -2064,6 +2133,7 @@ app.put('/api/system-config', authenticateToken, async (req, res) => {
     if (departments) config.departments = departments;
     if (semesters) config.semesters = semesters;
     if (sections) config.sections = sections;
+    if (sessionYears !== undefined) config.sessionYears = sessionYears;
     if (electiveCategories) config.electiveCategories = electiveCategories;
     
     config.updatedAt = new Date();
@@ -2078,6 +2148,7 @@ app.put('/api/system-config', authenticateToken, async (req, res) => {
         departments: config.departments,
         semesters: config.semesters,
         sections: config.sections,
+        sessionYears: config.sessionYears || [],
         electiveCategories: config.electiveCategories
       }
     });
